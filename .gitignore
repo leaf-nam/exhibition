@@ -1,0 +1,4 @@
+.venv/
+backups/
+__pycache__/
+~$*.xlsx
