@@ -11,7 +11,7 @@
 --ok:#7fd1a0;--ok-bg:#1d3326;--warn:#e6bd6a;--warn-bg:#3a2f16;--info:#a3b0f0;--info-bg:#262b47;--bad:#f0a0a0;--bad-bg:#3d2323;color-scheme:dark}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
-header,main{max-width:1280px;margin:0 auto;padding:0 16px}
+header,main{max-width:none;margin:0 auto;padding:0 24px}
 header{padding-top:28px}
 h1{font-size:22px;margin:0 0 4px}
 .sub{color:var(--muted);font-size:13px;margin:0 0 16px}
@@ -22,16 +22,16 @@ h1{font-size:22px;margin:0 0 4px}
 .controls button:hover{border-color:var(--accent)}
 .count{color:var(--muted);font-size:13px;margin:4px 0 8px}
 .wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
-table{border-collapse:collapse;width:100%;min-width:980px}
-th,td{padding:9px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+table{border-collapse:collapse;width:100%;min-width:max-content}
+th,td{padding:9px 14px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);white-space:nowrap;word-break:keep-all}
 th{position:sticky;top:0;background:var(--surface);font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap;cursor:pointer;user-select:none}
 th[aria-sort="ascending"]::after{content:" ▲";font-size:10px}
 th[aria-sort="descending"]::after{content:" ▼";font-size:10px}
 tr:last-child td{border-bottom:0}
 tbody tr:hover{background:var(--accent-bg)}
-td.name{font-weight:600;min-width:200px}
+td.name{font-weight:600}
 td.date{white-space:nowrap;font-variant-numeric:tabular-nums}
-td.notes{color:var(--muted);font-size:13px;min-width:220px}
+td.notes{color:var(--muted);font-size:13px;white-space:normal;min-width:360px;max-width:560px}
 .tbd{color:var(--muted)}
 .badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;white-space:nowrap}
 .s-일정공개{background:var(--ok-bg);color:var(--ok)}
@@ -40,13 +40,13 @@ td.notes{color:var(--muted);font-size:13px;min-width:220px}
 .s-취소,.s-연기{background:var(--bad-bg);color:var(--bad)}
 a{color:var(--accent)}
 .empty{padding:32px;text-align:center;color:var(--muted)}
-footer{max-width:1280px;margin:16px auto 40px;padding:0 16px;color:var(--muted);font-size:12px}
+footer{margin:16px auto 40px;padding:0 24px;color:var(--muted);font-size:12px}
 </style>
 </head>
 <body>
 <header>
   <h1>2027 행사 일정</h1>
-  <p class="sub">전시회·컨퍼런스·학술대회 조사 결과 · 마지막 빌드: 2026-12-03 10:54</p>
+  <p class="sub">전시회·컨퍼런스·학술대회 조사 결과 · 마지막 빌드: 2026-12-03 10:58</p>
   <div class="controls">
     <input id="q" type="search" placeholder="행사명, 장소, 분야, 추가정보 검색" aria-label="검색">
     <select id="fScope" aria-label="국내/해외"><option value="">국내+해외</option><option value="kr">국내</option><option value="abroad">해외</option></select>
