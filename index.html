@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2027 행사 일정</title>
+<style>
+:root{--bg:#fafaf8;--surface:#fff;--text:#1d1d1b;--muted:#6b6b66;--line:#e3e2dc;--accent:#1f5f8b;--accent-bg:#e8f1f8;
+--ok:#1e6b3a;--ok-bg:#e4f3e9;--warn:#8a5a00;--warn-bg:#fcf1d9;--info:#3d4a8a;--info-bg:#e9ecfa;--bad:#8a2a2a;--bad-bg:#f8e3e3;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16171a;--surface:#1e2024;--text:#ecebe6;--muted:#9a9a93;--line:#34363b;--accent:#7bb6e0;--accent-bg:#22384a;
+--ok:#7fd1a0;--ok-bg:#1d3326;--warn:#e6bd6a;--warn-bg:#3a2f16;--info:#a3b0f0;--info-bg:#262b47;--bad:#f0a0a0;--bad-bg:#3d2323;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+header,main{max-width:1280px;margin:0 auto;padding:0 16px}
+header{padding-top:28px}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--muted);font-size:13px;margin:0 0 16px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.controls input,.controls select{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);min-width:0}
+.controls input{flex:1 1 220px}
+.controls button{font:inherit;padding:7px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);cursor:pointer}
+.controls button:hover{border-color:var(--accent)}
+.count{color:var(--muted);font-size:13px;margin:4px 0 8px}
+.wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:980px}
+th,td{padding:9px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{position:sticky;top:0;background:var(--surface);font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap;cursor:pointer;user-select:none}
+th[aria-sort="ascending"]::after{content:" ▲";font-size:10px}
+th[aria-sort="descending"]::after{content:" ▼";font-size:10px}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:var(--accent-bg)}
+td.name{font-weight:600;min-width:200px}
+td.date{white-space:nowrap;font-variant-numeric:tabular-nums}
+td.notes{color:var(--muted);font-size:13px;min-width:220px}
+.tbd{color:var(--muted)}
+.badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;white-space:nowrap}
+.s-일정공개{background:var(--ok-bg);color:var(--ok)}
+.s-잠정{background:var(--warn-bg);color:var(--warn)}
+.s-조사대상{background:var(--info-bg);color:var(--info)}
+.s-취소,.s-연기{background:var(--bad-bg);color:var(--bad)}
+a{color:var(--accent)}
+.empty{padding:32px;text-align:center;color:var(--muted)}
+footer{max-width:1280px;margin:16px auto 40px;padding:0 16px;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>2027 행사 일정</h1>
+  <p class="sub">전시회·컨퍼런스·학술대회 조사 결과 · 마지막 빌드: 2026-12-03 10:54</p>
+  <div class="controls">
+    <input id="q" type="search" placeholder="행사명, 장소, 분야, 추가정보 검색" aria-label="검색">
+    <select id="fScope" aria-label="국내/해외"><option value="">국내+해외</option><option value="kr">국내</option><option value="abroad">해외</option></select>
+    <select id="fRegion" aria-label="지역"></select>
+    <select id="fMonth" aria-label="월"></select>
+    <select id="fType" aria-label="유형"></select>
+    <select id="fField" aria-label="분야"></select>
+    <select id="fStatus" aria-label="상태"></select>
+    <button id="reset" type="button">초기화</button>
+  </div>
+  <div class="count" id="count"></div>
+</header>
+<main>
+  <div class="wrap">
+    <table>
+      <thead><tr id="head"></tr></thead>
+      <tbody id="body"></tbody>
+    </table>
+    <div class="empty" id="empty" hidden>조건에 맞는 행사가 없습니다.</div>
+  </div>
+</main>
+<footer>일정은 변경될 수 있으니 방문 전 공식 출처에서 다시 확인하세요. 날짜 미정 항목은 맨 아래에 표시됩니다.</footer>
+<script>
+const DATA = [{"name":"CES","region":"미국","country":"미국","type":"전시회","field":"AI·모바일","start_date":"2027-01-06","end_date":"2027-01-09","venue":"Las Vegas Convention Center","time":"미확인","status":"일정 공개","source":"https://www.ces.tech/","notes":"2026-12-03 확인"},{"name":"Cybertech Global","region":"이스라엘","country":"이스라엘","type":"전시회","field":"사이버","start_date":"2027-01-25","end_date":"2027-01-27","venue":"Expo Tel Aviv","time":"미확인","status":"일정 공개","source":"https://cybertechisrael.com","notes":"2026-12-03 확인"},{"name":"IDEX","region":"기타 해외","country":"아랍에미리트","type":"전시회","field":"국방","start_date":"2027-01-25","end_date":"2027-01-29","venue":"ADNEC, Abu Dhabi","time":"미확인","status":"일정 공개","source":"https://idexuae.ae/","notes":"2026-12-03 확인"},{"name":"한국전자파학회 동계종합학술대회","region":"제주","country":"대한민국","type":"학술대회","field":"전자전","start_date":"2027-02-17","end_date":"2027-02-20","venue":"ICC 제주","time":"미확인","status":"일정 공개","source":"https://conf.kiees.or.kr/html/?pmode=Intro","notes":"2026-12-03 확인"},{"name":"한국통신학회 동계종합학술발표회","region":"강원","country":"대한민국","type":"학술대회","field":"통신","start_date":"2027-02-17","end_date":"2027-02-19","venue":"평창 알펜시아 컨벤션센터","time":"미확인","status":"일정 공개","source":"https://www.kics.or.kr/html/?pmode=event&smode=items&year=2027&month=02","notes":"2026-12-03 확인"},{"name":"Avalon Airshow","region":"호주","country":"호주","type":"전시회","field":"항공우주","start_date":"2027-02-23","end_date":"2027-02-28","venue":"Avalon Airport, Geelong","time":"미확인","status":"일정 공개","source":"https://www.airshow.com.au/","notes":"2026-12-03 확인"},{"name":"드론쇼코리아","region":"부울경","country":"대한민국","type":"전시회","field":"드론","start_date":"2027-02-24","end_date":"2027-02-26","venue":"벡스코 제1·2·3전시장","time":"미확인","status":"일정 공개","source":"https://eng.droneshowkorea.com","notes":"2026-12-03 확인"},{"name":"Enforce Tac","region":"독일","country":"독일","type":"전시회","field":"국방","start_date":"2027-03-01","end_date":"2027-03-03","venue":"Messe Nürnberg","time":"미확인","status":"일정 공개","source":"https://www.enforcetac.com/","notes":"2026-12-03 확인"},{"name":"AW (스마트공장·자동화산업전)","region":"서울","country":"대한민국","type":"전시회","field":"제조","start_date":"2027-03-03","end_date":"2027-03-05","venue":"코엑스 전관","time":"10:00–17:00","status":"일정 공개","source":"https://automationworld.co.kr/overview-exhibition","notes":"2026-12-03 확인"},{"name":"SATELLITE","region":"미국","country":"미국","type":"전시회","field":"위성","start_date":"2027-03-08","end_date":"2027-03-11","venue":"Walter E. Washington Convention Center","time":"미확인","status":"일정 공개","source":"https://www.satshow.com/","notes":"2026-12-03 확인"},{"name":"embedded world","region":"독일","country":"독일","type":"전시회","field":"전자","start_date":"2027-03-16","end_date":"2027-03-18","venue":"NürnbergMesse","time":"09:00–18:00","status":"일정 공개","source":"https://www.embedded-world.eu/","notes":"2026-12-03 확인"},{"name":"XPONENTIAL Europe","region":"독일","country":"독일","type":"전시회","field":"드론","start_date":"2027-03-16","end_date":"2027-03-18","venue":"Messe Düsseldorf","time":"미확인","status":"일정 공개","source":"https://www.xponential-europe.com/","notes":"2026-12-03 확인"},{"name":"SECON & eGISEC","region":"경기","country":"대한민국","type":"전시회","field":"보안","start_date":"2027-03-17","end_date":"2027-03-19","venue":"킨텍스 제1전시장 3–5홀","time":"10:00–17:00","status":"일정 공개","source":"https://www.seconexpo.com","notes":"2026-12-03 확인"},{"name":"ISDEF","region":"이스라엘","country":"이스라엘","type":"전시회","field":"국방","start_date":"2027-03-30","end_date":null,"venue":"Expo Tel Aviv","time":"미확인","status":"잠정","source":"https://www.linkedin.com/posts/israel-defence_isdef2027-isdef-defenceexhibition-activity-7472603704823767040-WQqu","notes":"개최일만 공지(기간 미공개)"},{"name":"AI·ICT Convergence Korea","region":"서울","country":"대한민국","type":"컨퍼런스","field":"AI·통신","start_date":"2027-03-31","end_date":"2027-04-01","venue":"한국과학기술회관","time":"미확인","status":"일정 공개","source":"https://www.kics.or.kr/html/?pmode=event&smode=items&year=2027&month=03","notes":"2026-12-03 확인"},{"name":"Paris Space Week","region":"프랑스","country":"프랑스","type":"전시회","field":"우주","start_date":"2027-03-31","end_date":"2027-04-01","venue":"Espace Champerret, Paris","time":"미확인","status":"일정 공개","source":"https://www.paris-space-week.com/","notes":"2026-12-03 확인"},{"name":"서울모빌리티쇼","region":"경기","country":"대한민국","type":"전시회","field":"모빌리티","start_date":"2027-04-01","end_date":"2027-04-11","venue":"킨텍스","time":"미확인","status":"일정 공개","source":"https://www.mobilityshow.or.kr","notes":"2026-12-03 확인"},{"name":"NAB Show","region":"미국","country":"미국","type":"전시회","field":"영상","start_date":"2027-04-04","end_date":"2027-04-07","venue":"Las Vegas Convention Center","time":"미확인","status":"일정 공개","source":"https://www.nabshow.com/","notes":"2026-12-03 확인 · 컨퍼런스 4/3 시작"},{"name":"Sea-Air-Space","region":"미국","country":"미국","type":"전시회","field":"국방","start_date":"2027-04-04","end_date":"2027-04-07","venue":"Gaylord National Resort, National Harbor","time":"미확인","status":"일정 공개","source":"https://www.seaairspace.org/","notes":"2026-12-03 확인"},{"name":"Hannover Messe","region":"독일","country":"독일","type":"전시회","field":"제조","start_date":"2027-04-05","end_date":"2027-04-08","venue":"Messegelände Hannover","time":"09:00–18:00","status":"일정 공개","source":"https://www.hannovermesse.de/en/services/dates-opening-hours/index","notes":"2026-12-03 확인"},{"name":"ISC West","region":"미국","country":"미국","type":"전시회","field":"보안","start_date":"2027-04-05","end_date":"2027-04-09","venue":"The Venetian Expo, Las Vegas","time":"미확인","status":"일정 공개","source":"https://www.iscwest.com/","notes":"2026-12-03 확인"},{"name":"SOFINS","region":"프랑스","country":"프랑스","type":"전시회","field":"국방","start_date":"2027-04-06","end_date":"2027-04-08","venue":"Parc des Expositions de Bordeaux","time":"미확인","status":"일정 공개","source":"https://sofins-2027.fr/en/home-page-sofins-2027/","notes":"2026-12-03 확인 · Camp de Souge에서 보르도 전시장으로 이전"},{"name":"UDT Europe","region":"기타 해외","country":"영국","type":"전시회","field":"해양","start_date":"2027-04-06","end_date":"2027-04-08","venue":"SEC, Glasgow","time":"미확인","status":"일정 공개","source":"https://www.udt-europe.com/","notes":"2026-12-03 확인 · 수중방위기술"},{"name":"FDIC International","region":"미국","country":"미국","type":"전시회","field":"소방","start_date":"2027-04-12","end_date":"2027-04-17","venue":"Indiana Convention Center, Indianapolis","time":"미확인","status":"일정 공개","source":"https://www.fdic.com/","notes":"2026-12-03 확인"},{"name":"Space Symposium","region":"미국","country":"미국","type":"심포지엄","field":"우주","start_date":"2027-04-12","end_date":"2027-04-15","venue":"The Broadmoor, Colorado Springs","time":"미확인","status":"일정 공개","source":"https://www.spacesymposium.org/","notes":"2026-12-03 확인 · 제42회"},{"name":"AI EXPO KOREA","region":"서울","country":"대한민국","type":"전시회","field":"AI","start_date":"2027-04-14","end_date":"2027-04-16","venue":"코엑스 Hall A","time":"10:00–17:00","status":"일정 공개","source":"https://aiexpo.co.kr/","notes":"2026-12-03 확인"},{"name":"LIMA","region":"동남아","country":"말레이시아","type":"전시회","field":"항공우주","start_date":"2027-04-20","end_date":"2027-04-24","venue":"MIEC·Resorts World Langkawi","time":"미확인","status":"일정 공개","source":"https://www.limaexhibition.com.my/","notes":"2026-12-03 확인 · 트레이드 4/20–22, 퍼블릭 4/23–24"},{"name":"World IT Show","region":"서울","country":"대한민국","type":"전시회","field":"ICT","start_date":"2027-04-21","end_date":"2027-04-23","venue":"코엑스","time":"10:00–17:00","status":"일정 공개","source":"https://www.worlditshow.co.kr/introduce/01.php","notes":"2026-12-03 확인"},{"name":"DSEI Japan","region":"기타 해외","country":"일본","type":"전시회","field":"국방","start_date":"2027-04-28","end_date":"2027-04-30","venue":"Makuhari Messe, Chiba","time":"미확인","status":"일정 공개","source":"https://www.dsei-japan.com/","notes":"2026-12-03 확인 · 격년"},{"name":"IMDEX Asia","region":"동남아","country":"싱가포르","type":"전시회","field":"국방","start_date":"2027-05-04","end_date":"2027-05-06","venue":"Changi Exhibition Centre","time":"미확인","status":"일정 공개","source":"https://www.imdexasia.com/","notes":"2026-12-03 확인"},{"name":"IT²EC","region":"기타 해외","country":"영국","type":"전시회","field":"국방","start_date":"2027-05-11","end_date":"2027-05-13","venue":"ExCeL London","time":"미확인","status":"일정 공개","source":"https://itec.co.uk/","notes":"2026-12-03 확인 · 군사훈련·시뮬레이션"},{"name":"KOBA","region":"서울","country":"대한민국","type":"전시회","field":"영상","start_date":"2027-05-11","end_date":"2027-05-14","venue":"코엑스","time":"10:00–17:00","status":"일정 공개","source":"https://www.kobashow.com","notes":"2026-12-03 확인"},{"name":"Indo Defence","region":"동남아","country":"인도네시아","type":"전시회","field":"국방","start_date":"2027-05-12","end_date":"2027-05-15","venue":"NICE, PIK2, Tangerang","time":"미확인","status":"일정 공개","source":"https://indodefence.com/","notes":"2026-12-03 확인 · 2026 일정에서 2027로 연기"},{"name":"GEOINT Symposium","region":"미국","country":"미국","type":"심포지엄","field":"GEOINT","start_date":"2027-05-17","end_date":"2027-05-19","venue":"Gaylord Palms, Kissimmee","time":"미확인","status":"일정 공개","source":"https://geoint.usgif.org","notes":"2026-12-03 확인 · Foreword 5/16"},{"name":"XPONENTIAL","region":"미국","country":"미국","type":"전시회","field":"드론","start_date":"2027-05-17","end_date":"2027-05-20","venue":"George R. Brown Convention Center, Houston","time":"미확인","status":"일정 공개","source":"https://www.xponential.org/","notes":"2026-12-03 확인"},{"name":"DEFEA","region":"기타 해외","country":"그리스","type":"전시회","field":"국방","start_date":"2027-05-18","end_date":"2027-05-20","venue":"Metropolitan Expo, Athens","time":"미확인","status":"일정 공개","source":"https://www.defea.gr/","notes":"2026-12-03 확인"},{"name":"ICRA","region":"서울","country":"대한민국","type":"학술대회","field":"로봇","start_date":"2027-05-24","end_date":"2027-05-28","venue":"코엑스","time":"미확인","status":"일정 공개","source":"https://2027.ieee-icra.org/","notes":"2026-12-03 확인 · IEEE 국제로봇자동화학회"},{"name":"CommunicAsia","region":"동남아","country":"싱가포르","type":"전시회","field":"통신","start_date":"2027-05-26","end_date":"2027-05-28","venue":"Singapore EXPO","time":"미확인","status":"일정 공개","source":"https://asiatechxsg.com/","notes":"2026-12-03 확인 · Asia Tech x Singapore(ATxEnterprise) 기간"},{"name":"IDET","region":"기타 해외","country":"체코","type":"전시회","field":"국방","start_date":"2027-05-26","end_date":"2027-05-28","venue":"Brno Exhibition Centre","time":"미확인","status":"일정 공개","source":"https://www.bvv.cz/idet","notes":"2026-12-03 확인 · 격년(홀수 연도)"},{"name":"국제소방안전박람회","region":"부울경","country":"대한민국","type":"전시회","field":"소방","start_date":"2027-05-26","end_date":"2027-05-28","venue":"엑스코(EXCO)","time":"미확인","status":"일정 공개","source":"https://www.fireexpo.co.kr/kor/exco/info.asp","notes":"2026-12-03 확인"},{"name":"MADEX","region":"부울경","country":"대한민국","type":"전시회","field":"국방","start_date":"2027-06-02","end_date":"2027-06-05","venue":"벡스코 제1전시장","time":"미확인","status":"일정 공개","source":"https://www.madex.co.kr/about/overview?langType=1","notes":"2026-12-03 확인 · 비즈니스데이 6/2–4, 퍼블릭데이 6/5"},{"name":"스마트테크코리아","region":"서울","country":"대한민국","type":"전시회","field":"AI","start_date":"2027-06-02","end_date":"2027-06-04","venue":"코엑스 A·B·C홀","time":"10:00–17:00","status":"일정 공개","source":"https://smarttechkorea.com/Exhibition","notes":"2026-12-03 확인"},{"name":"InLEX KOREA (대한민국 국방산업발전대전)","region":"충청","country":"대한민국","type":"전시회","field":"국방","start_date":"2027-06-08","end_date":"2027-06-10","venue":"대전컨벤션센터(DCC)","time":"미확인","status":"일정 공개","source":"https://cwip.or.kr/bbs/board.php?bo_table=b0202&page=1&wr_id=518","notes":"2025-06-18~20, 2026-06-09~11 개최; DMI 관련 행사 · 2027 일정 확인"},{"name":"EV트렌드코리아","region":"서울","country":"대한민국","type":"전시회","field":"모빌리티","start_date":"2027-06-10","end_date":"2027-06-12","venue":"코엑스 Hall B","time":"10:00–17:00","status":"일정 공개","source":"https://www.coex.co.kr/exhibitions/ev%ED%8A%B8%EB%A0%8C%EB%93%9C%EC%BD%94%EB%A6%AC%EC%95%84-2027","notes":"2026-12-03 확인"},{"name":"Paris Air Show","region":"프랑스","country":"프랑스","type":"전시회","field":"항공우주","start_date":"2027-06-14","end_date":"2027-06-20","venue":"Paris-Le Bourget","time":"미확인","status":"일정 공개","source":"https://www.paris-air-show.com/","notes":"2026-12-03 확인"},{"name":"PhilMarine","region":"동남아","country":"필리핀","type":"전시회","field":"해양","start_date":"2027-06-16","end_date":"2027-06-18","venue":"SMX Convention Center Manila","time":"미확인","status":"일정 공개","source":"https://philmarine.com/","notes":"2026-12-03 확인"},{"name":"VivaTech","region":"프랑스","country":"프랑스","type":"전시회","field":"AI","start_date":"2027-06-16","end_date":"2027-06-19","venue":"Paris Expo Porte de Versailles","time":"미확인","status":"일정 공개","source":"https://vivatech.com/","notes":"2026-12-03 확인 · 6/19 일반공개"},{"name":"Esri User Conference","region":"미국","country":"미국","type":"컨퍼런스","field":"GEOINT","start_date":"2027-07-12","end_date":"2027-07-16","venue":"San Diego Convention Center","time":"미확인","status":"일정 공개","source":"https://www.esri.com/en-us/about/events/uc/overview","notes":"2026-12-03 확인"},{"name":"K-Display","region":"서울","country":"대한민국","type":"전시회","field":"영상","start_date":"2027-07-28","end_date":"2027-07-30","venue":"코엑스 Hall B","time":"10:00–17:00","status":"일정 공개","source":"https://www.k-display.org/fairContents.do?FAIRMENU_IDX=14999&hl=KOR","notes":"2026-12-03 확인"},{"name":"국제시큐리티 콘퍼런스 (ISEC)","region":"경기","country":"대한민국","type":"컨퍼런스","field":"보안","start_date":"2027-08-25","end_date":"2027-08-26","venue":"킨텍스 제1전시장 2홀","time":"09:00–18:00","status":"잠정","source":"https://isecconference.org/2027/kor/intro01.html","notes":"방문 기록: 2026; SECON과 별개. 이전 재검색 기준 행사개요는 8/25~26 킨텍스, FAQ는 8/25~27 코엑스로 불일치. 행사개요 우선 입력, 재확인 필요. FAQ: https://isecconference.org/2027/kor/faq.html"},{"name":"AFAC Conference","region":"호주","country":"호주","type":"컨퍼런스","field":"소방","start_date":"2027-08-31","end_date":"2027-09-03","venue":"Brisbane Convention & Exhibition Centre","time":"미확인","status":"일정 공개","source":"https://www.afacconference.com.au/","notes":"2026-12-03 확인"},{"name":"대한민국 안전산업박람회","region":"경기","country":"대한민국","type":"전시회","field":"안전","start_date":"2027-09-01","end_date":"2027-09-03","venue":"킨텍스","time":"10:00–17:00","status":"일정 공개","source":"https://k-safetyexpo.com/fairContents.do?FAIRMENU_IDX=5502&hl=KOR","notes":"2026-12-03 확인"},{"name":"DSEI","region":"기타 해외","country":"영국","type":"전시회","field":"국방","start_date":"2027-09-07","end_date":"2027-09-10","venue":"ExCeL London","time":"09:30–17:00","status":"일정 공개","source":"https://dsei.co.uk/","notes":"2026-12-03 확인"},{"name":"K-ICT WEEK IN BUSAN (KIWI)","region":"부울경","country":"대한민국","type":"전시회","field":"ICT·AI","start_date":"2027-09-08","end_date":"2027-09-10","venue":"벡스코","time":"미확인","status":"일정 공개","source":"https://www.worldsmartcityexpo.com/file/WSCE2027_Brochure.pdf#page=5","notes":"방문 기록: 2025; WSCE와 동시 개최, 별도 행사로 등록. 이전 재검색 결과 기준."},{"name":"월드스마트시티엑스포","region":"부울경","country":"대한민국","type":"전시회","field":"스마트시티","start_date":"2027-09-08","end_date":"2027-09-10","venue":"벡스코","time":"미확인","status":"일정 공개","source":"https://worldsmartcityexpo.com/","notes":"2026-12-03 확인"},{"name":"국제양자산업대전","region":"서울","country":"대한민국","type":"전시회","field":"양자","start_date":"2027-09-22","end_date":"2027-09-24","venue":"코엑스 Hall B2","time":"10:00–17:00","status":"일정 공개","source":"https://www.coex.co.kr/exhibitions/2026-%EA%B5%AD%EC%A0%9C%EC%96%91%EC%9E%90%EC%82%B0%EC%97%85%EB%8C%80%EC%A0%84","notes":"2026-12-03 확인 · 2027 일정은 2026 폐막 공지 기준"},{"name":"스마트라이프위크","region":"서울","country":"대한민국","type":"전시회","field":"AI","start_date":"2027-09-29","end_date":"2027-10-01","venue":"코엑스 B홀","time":"10:00–18:00","status":"일정 공개","source":"https://slw.kr/kor/contents/1169.do?mid=1530","notes":"2026-12-03 확인"},{"name":"it-sa","region":"독일","country":"독일","type":"전시회","field":"보안","start_date":"2027-10-05","end_date":"2027-10-07","venue":"NürnbergMesse","time":"09:00–18:00","status":"일정 공개","source":"https://itsa365.de/en/it-sa-expo/visitor-information","notes":"2026-12-03 확인"},{"name":"UAV Show","region":"프랑스","country":"프랑스","type":"전시회","field":"드론","start_date":"2027-10-05","end_date":"2027-10-07","venue":"Palais 2 l'Atlantique, Bordeaux","time":"미확인","status":"일정 공개","source":"https://uavshow.com/","notes":"2026-12-03 확인"},{"name":"IACP Annual Conference","region":"미국","country":"미국","type":"컨퍼런스","field":"치안","start_date":"2027-10-09","end_date":"2027-10-12","venue":"Pennsylvania Convention Center, Philadelphia","time":"미확인","status":"일정 공개","source":"https://www.theiacp.org/events/conference/iacp-annual-conference-and-exposition","notes":"2026-12-03 확인"},{"name":"AUSA Annual Meeting","region":"미국","country":"미국","type":"전시회","field":"국방","start_date":"2027-10-11","end_date":"2027-10-13","venue":"Walter E. Washington Convention Center","time":"미확인","status":"일정 공개","source":"https://www.ausa.org/","notes":"2026-12-03 확인"},{"name":"INTERGEO","region":"독일","country":"독일","type":"전시회","field":"GEOINT","start_date":"2027-10-12","end_date":"2027-10-14","venue":"Messe Frankfurt","time":"미확인","status":"일정 공개","source":"https://www.intergeo.de/","notes":"2026-12-03 확인"},{"name":"KORMARINE","region":"부울경","country":"대한민국","type":"전시회","field":"조선","start_date":"2027-10-19","end_date":"2027-10-22","venue":"벡스코 제1·2전시장","time":"미확인","status":"일정 공개","source":"https://www.kormarine.com/ko-kr/about/show-info.html","notes":"2026-12-03 확인"},{"name":"서울 ADEX","region":"경기","country":"대한민국","type":"전시회","field":"국방","start_date":"2027-10-19","end_date":"2027-10-24","venue":"성남 서울공항","time":"미확인","status":"일정 공개","source":"https://www.seouladex.com/","notes":"2026-12-03 확인 · 비즈니스데이 10/19–22, 일반공개 10/23–24"},{"name":"Indo Pacific","region":"호주","country":"호주","type":"전시회","field":"국방","start_date":"2027-11-02","end_date":"2027-11-04","venue":"ICC Sydney","time":"미확인","status":"일정 공개","source":"https://www.indopacificexpo.com.au/","notes":"2026-12-03 확인"},{"name":"로보월드","region":"경기","country":"대한민국","type":"전시회","field":"로봇","start_date":"2027-11-03","end_date":"2027-11-06","venue":"킨텍스 제1전시장","time":"미확인","status":"일정 공개","source":"https://robotworld.or.kr/exhibition/introduction.php","notes":"2026-12-03 확인"},{"name":"Defense & Security","region":"동남아","country":"태국","type":"전시회","field":"국방","start_date":"2027-11-08","end_date":"2027-11-11","venue":"IMPACT, Muang Thong Thani","time":"미확인","status":"일정 공개","source":"https://asiandefense.com/2027/en/factsheet.asp","notes":"2026-12-03 확인"},{"name":"Milipol Paris","region":"프랑스","country":"프랑스","type":"전시회","field":"치안","start_date":"2027-11-16","end_date":"2027-11-19","venue":"Paris Nord Villepinte","time":"미확인","status":"일정 공개","source":"https://www.milipol.com/","notes":"2026-12-03 확인"},{"name":"대한민국 대드론박람회","region":"충청","country":"대한민국","type":"전시회","field":"드론","start_date":"2027-12-07","end_date":"2027-12-09","venue":"청주오스코(OSCO)","time":"미확인","status":"일정 공개","source":"http://www.keoa.org/directory/schedule?cur_y=2027&cur_m=12&mod=list","notes":"2026-12-03 확인"},{"name":"AIoT 국제전시회","region":"서울","country":"대한민국","type":"전시회","field":"AI·통신","start_date":null,"end_date":null,"venue":"코엑스 Hall D","time":"미확인","status":"조사 대상","source":"http://www.aiotkorea.or.kr/","notes":"2027 일정 미공개"},{"name":"ASK (한국정보처리학회 춘계학술발표대회)","region":"국내 미정","country":"대한민국","type":"학술대회","field":"ICT·AI","start_date":null,"end_date":null,"venue":"미확인","time":"미확인","status":"잠정","source":null,"notes":"ASK는 통상 춘계 행사; 사용자 기록 2025-11-26은 추계 ACK 가능성 있어 별도 확인 필요 · 2027 개최 여부 및 일정 미확인"},{"name":"AWS Summit Seoul","region":"서울","country":"대한민국","type":"컨퍼런스","field":"클라우드·AI","start_date":null,"end_date":null,"venue":"미확인","time":"미확인","status":"잠정","source":null,"notes":"방문 기록: 연도 미확인 · 2027 개최 여부 및 일정 미확인"},{"name":"I/ITSEC","region":"미국","country":"미국","type":"전시회","field":"국방","start_date":null,"end_date":null,"venue":"Orlando, FL","time":"미확인","status":"조사 대상","source":"https://www.iitsec.org/","notes":"2027 일정 미공개(2026: 11/30–12/3)"},{"name":"ICT 신기술 국방활용 제안 발표회","region":"국내 미정","country":"대한민국","type":"발표회","field":"국방·ICT","start_date":null,"end_date":null,"venue":"미확인","time":"미확인","status":"잠정","source":null,"notes":"방문 기록: 2025-04-22; 국방 정보화 신기술 제안 발표회와 동일 계열 여부 확인 필요 · 2027 개최 여부 및 일정 미확인"},{"name":"KADEX (대한민국 국제방위산업전시회)","region":"국내 미정","country":"대한민국","type":"전시회","field":"국방","start_date":null,"end_date":null,"venue":"미확인","time":"미확인","status":"잠정","source":null,"notes":"방문 기록: 10월 2일(연도 미확인); 서울 ADEX와 별개; 격년 개최 가능성 확인 필요 · 2027 개최 여부 및 일정 미확인"},{"name":"KES","region":"서울","country":"대한민국","type":"전시회","field":"AI","start_date":null,"end_date":null,"venue":"코엑스·킨텍스","time":"미확인","status":"조사 대상","source":"https://www.kes.org/","notes":"2027 개최 예고, 일정 미공개"},{"name":"MilCIS","region":"호주","country":"호주","type":"전시회","field":"국방","start_date":null,"end_date":null,"venue":"Canberra","time":"미확인","status":"조사 대상","source":"https://www.milcis.com.au/","notes":"2027년 11월 개최 예정, 정확한 날짜 미공개"},{"name":"TECHNTALK","region":"국내 미정","country":"대한민국","type":"컨퍼런스","field":"국방·기술","start_date":null,"end_date":null,"venue":"미확인","time":"미확인","status":"잠정","source":null,"notes":"방문 기록: 2026-04-09; 공식 명칭 및 주최 확인 필요 · 2027 개최 여부 및 일정 미확인"},{"name":"국방 AI 생태계 발전 포럼","region":"국내 미정","country":"대한민국","type":"포럼","field":"국방·AI","start_date":null,"end_date":null,"venue":"미확인","time":"미확인","status":"잠정","source":null,"notes":"방문 기록: 2025 · 2027 개최 여부 및 일정 미확인"},{"name":"국방 DNA 포럼","region":"국내 미정","country":"대한민국","type":"포럼","field":"국방·AI","start_date":null,"end_date":null,"venue":"미확인","time":"미확인","status":"잠정","source":null,"notes":"방문 기록: 2024-09-04(24-2차) · 2027 개최 여부 및 일정 미확인"},{"name":"국방과학기술 대제전","region":"국내 미정","country":"대한민국","type":"전시회","field":"국방","start_date":null,"end_date":null,"venue":"미확인","time":"미확인","status":"잠정","source":null,"notes":"방문 기록: 2026-07-30 · 2027 개최 여부 및 일정 미확인"},{"name":"국방 정보화 신기술 제안 발표회","region":"국내 미정","country":"대한민국","type":"발표회","field":"국방·ICT","start_date":null,"end_date":null,"venue":"미확인","time":"미확인","status":"잠정","source":null,"notes":"ICT 신기술 국방활용 제안 발표회와 동일 행사인지 확인 필요; 확인 전 별도 후보 유지 · 2027 개최 여부 및 일정 미확인"},{"name":"국방지능정보화컨퍼런스","region":"국내 미정","country":"대한민국","type":"컨퍼런스","field":"국방·AI","start_date":null,"end_date":null,"venue":"미확인","time":"미확인","status":"잠정","source":null,"notes":"방문 기록: 2024 · 2027 개최 여부 및 일정 미확인"},{"name":"국방핵심기술 기획 성과 컨퍼런스","region":"국내 미정","country":"대한민국","type":"컨퍼런스","field":"국방","start_date":null,"end_date":null,"venue":"미확인","time":"미확인","status":"잠정","source":null,"notes":"방문 기록: 2024 · 2027 개최 여부 및 일정 미확인"},{"name":"국제치안산업대전(KPEX)","region":"인천","country":"대한민국","type":"전시회","field":"치안","start_date":null,"end_date":null,"venue":"송도컨벤시아","time":"미확인","status":"조사 대상","source":"https://police-expo.com/","notes":"2027 일정 미공개(2026: 10/21–24)"},{"name":"대전 AI·디지털 기업인의 날","region":"충청","country":"대한민국","type":"포럼","field":"AI·ICT","start_date":null,"end_date":null,"venue":"미확인","time":"미확인","status":"잠정","source":null,"notes":"방문 기록: 2026 · 2027 개최 여부 및 일정 미확인"},{"name":"대한민국 드론·UAM 박람회","region":"국내 미정","country":"대한민국","type":"전시회","field":"드론·모빌리티","start_date":null,"end_date":null,"venue":"미확인","time":"미확인","status":"잠정","source":null,"notes":"방문 기록: 2026; 드론쇼코리아와 별개 · 2027 개최 여부 및 일정 미확인"},{"name":"무인이동체산업엑스포 국제컨퍼런스","region":"국내 미정","country":"대한민국","type":"컨퍼런스","field":"드론·모빌리티","start_date":null,"end_date":null,"venue":"미확인","time":"미확인","status":"잠정","source":null,"notes":"방문 기록: 2022; 모행사 및 컨퍼런스 재개 여부 확인 필요 · 2027 개최 여부 및 일정 미확인"},{"name":"민·군 겸용 기술 협력 국제포럼 (GDIF)","region":"충청","country":"대한민국","type":"포럼","field":"국방·AI·드론","start_date":null,"end_date":null,"venue":"미확인","time":"미확인","status":"잠정","source":"https://gdif.kr/","notes":"2026-11-17~18 충남대학교 정심화국제문화회관 개최 · 2027 개최 여부 및 일정 미확인"},{"name":"산학연 정보요청(RFI) 설명회","region":"국내 미정","country":"대한민국","type":"설명회","field":"국방","start_date":null,"end_date":null,"venue":"미확인","time":"미확인","status":"잠정","source":null,"notes":"방문 기록: 2026 하반기; 주최기관 및 회차 확인 필요 · 2027 개최 여부 및 일정 미확인"},{"name":"한국군사과학기술학회 종합학술대회 (KIMST Annual Conference)","region":"국내 미정","country":"대한민국","type":"학술대회","field":"국방","start_date":null,"end_date":null,"venue":"미확인","time":"미확인","status":"잠정","source":null,"notes":"방문 기록: 2025-06-11, 2026-06-10; 동일 행사 통합 · 2027 개최 여부 및 일정 미확인"},{"name":"항공우주무기체계 기술발전 컨퍼런스","region":"국내 미정","country":"대한민국","type":"컨퍼런스","field":"국방·항공우주","start_date":null,"end_date":null,"venue":"미확인","time":"미확인","status":"잠정","source":"https://kookbang.dema.mil.kr/newsWeb/20260708/3/ATCE_CTGR_0010050000/view.do","notes":"2025-07-28, 2026-07-07 대전 DCC 개최 · 2027 개최 여부 및 일정 미확인"}];
+const DOMESTIC = new Set(["서울","경기","인천","충청","부울경","전라","강원","제주","국내 미정"]);
+const REGION_ORDER = ["서울","경기","인천","충청","부울경","전라","강원","제주","국내 미정","미국","호주","프랑스","독일","이스라엘","동남아","기타 해외"];
+const STATUS_ORDER = ["일정 공개","잠정","조사 대상","연기","취소"];
+const COLS = [
+  {k:"name",label:"행사명"},{k:"start_date",label:"일정"},{k:"region",label:"지역"},{k:"country",label:"국가"},
+  {k:"type",label:"유형"},{k:"field",label:"분야"},{k:"venue",label:"장소"},{k:"time",label:"시간"},
+  {k:"status",label:"상태"},{k:"source",label:"출처"},{k:"notes",label:"추가정보"}
+];
+const $ = id => document.getElementById(id);
+const state = {sort:"start_date", dir:1};
+
+function el(tag, props, ...kids){
+  const n = document.createElement(tag);
+  if (props) for (const [k,v] of Object.entries(props)) { if (k==="class") n.className=v; else n.setAttribute(k,v); }
+  for (const c of kids) n.append(c);
+  return n;
+}
+function fillSelect(sel, placeholder, values){
+  sel.replaceChildren(el("option",{value:""},placeholder), ...values.map(v=>el("option",{value:v},v)));
+}
+function uniq(key, order){
+  const s = [...new Set(DATA.map(r=>r[key]).filter(Boolean))];
+  if (order) s.sort((a,b)=>(order.indexOf(a)+1||99)-(order.indexOf(b)+1||99));
+  else s.sort((a,b)=>a.localeCompare(b,"ko"));
+  return s;
+}
+function fmtDate(r){
+  if (!r.start_date) return null;
+  const [y,m,d] = r.start_date.split("-");
+  if (!r.end_date || r.end_date === r.start_date) return `${y}-${m}-${d}`;
+  const [y2,m2,d2] = r.end_date.split("-");
+  return y===y2 && m===m2 ? `${y}-${m}-${d} ~ ${d2}` : y===y2 ? `${y}-${m}-${d} ~ ${m2}-${d2}` : `${r.start_date} ~ ${r.end_date}`;
+}
+function monthsOf(r){
+  if (!r.start_date) return [];
+  const s = new Date(r.start_date), e = new Date(r.end_date || r.start_date), out = [];
+  for (let d = new Date(s.getFullYear(), s.getMonth(), 1); d <= e; d.setMonth(d.getMonth()+1)) out.push(d.getMonth()+1);
+  return out;
+}
+function haystack(r){ return [r.name,r.region,r.country,r.type,r.field,r.venue,r.notes].filter(Boolean).join(" ").toLowerCase(); }
+
+function filtered(){
+  const q = $("q").value.trim().toLowerCase(), scope = $("fScope").value, region = $("fRegion").value,
+        month = $("fMonth").value, type = $("fType").value, field = $("fField").value, status = $("fStatus").value;
+  return DATA.filter(r =>
+    (!q || haystack(r).includes(q)) &&
+    (!scope || (scope==="kr") === DOMESTIC.has(r.region)) &&
+    (!region || r.region===region) &&
+    (!month || (month==="tbd" ? !r.start_date : monthsOf(r).includes(+month))) &&
+    (!type || r.type===type) && (!field || r.field===field) && (!status || r.status===status));
+}
+function cmp(a,b){
+  const k = state.sort;
+  let x = a[k], y = b[k];
+  if (x==null && y==null) return a.name.localeCompare(b.name,"ko");
+  if (x==null) return 1;           // 빈 값은 항상 아래
+  if (y==null) return -1;
+  const c = String(x).localeCompare(String(y),"ko") * state.dir;
+  return c || a.name.localeCompare(b.name,"ko");
+}
+function cell(r,k){
+  if (k==="start_date"){ const t=fmtDate(r); return el("td",{class:"date"}, t ?? el("span",{class:"tbd"},"미정")); }
+  if (k==="status") return el("td",null, el("span",{class:"badge s-"+r.status.replace(/\s/g,"")}, r.status));
+  if (k==="source"){
+    const ok = r.source && /^https?:\/\//i.test(r.source);
+    return el("td",null, ok ? el("a",{href:r.source,target:"_blank",rel:"noopener noreferrer"},"링크") : el("span",{class:"tbd"},"—"));
+  }
+  const v = r[k];
+  const td = el("td", k==="name"?{class:"name"}: k==="notes"?{class:"notes"}:null);
+  if (v==null || v==="미확인") td.append(el("span",{class:"tbd"},"—")); else td.append(v);
+  return td;
+}
+function render(){
+  const rows = filtered().sort(cmp);
+  $("body").replaceChildren(...rows.map(r => el("tr",null,...COLS.map(c=>cell(r,c.k)))));
+  $("empty").hidden = rows.length>0;
+  const dated = rows.filter(r=>r.start_date).length;
+  $("count").textContent = `${rows.length}건 표시 (전체 ${DATA.length}건 · 일정 확정 ${dated}건 · 미정 ${rows.length-dated}건)`;
+  [...$("head").children].forEach((th,i)=> th.setAttribute("aria-sort", COLS[i].k===state.sort ? (state.dir>0?"ascending":"descending") : "none"));
+}
+function init(){
+  $("head").replaceChildren(...COLS.map(c=>{
+    const th = el("th",{scope:"col",tabindex:"0"},c.label);
+    const go = ()=>{ state.dir = state.sort===c.k ? -state.dir : 1; state.sort=c.k; render(); };
+    th.addEventListener("click",go);
+    th.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); go(); }});
+    return th;
+  }));
+  fillSelect($("fRegion"),"전체 지역",uniq("region",REGION_ORDER));
+  fillSelect($("fType"),"전체 유형",uniq("type"));
+  fillSelect($("fField"),"전체 분야",uniq("field"));
+  fillSelect($("fStatus"),"전체 상태",uniq("status",STATUS_ORDER));
+  const mo = $("fMonth");
+  mo.replaceChildren(el("option",{value:""},"전체 월"), ...Array.from({length:12},(_,i)=>el("option",{value:String(i+1)},(i+1)+"월")), el("option",{value:"tbd"},"일정 미정"));
+  ["q","fScope","fRegion","fMonth","fType","fField","fStatus"].forEach(id=>$(id).addEventListener("input",render));
+  $("reset").addEventListener("click",()=>{ ["q","fScope","fRegion","fMonth","fType","fField","fStatus"].forEach(id=>$(id).value=""); render(); });
+  render();
+}
+init();
+</script>
+</body>
+</html>
