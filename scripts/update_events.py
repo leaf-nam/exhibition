@@ -34,7 +34,9 @@ def parse(item):
     return row
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('input',type=Path);p.add_argument('--workbook',type=Path,default=ROOT/'2027_events.xlsx');p.add_argument('--dry-run',action='store_true');a=p.parse_args()
+    p=argparse.ArgumentParser();p.add_argument('input',type=Path);p.add_argument('--workbook',type=Path,default=ROOT/'2027_events.xlsx');p.add_argument('--dry-run',action='store_true')
+    p.add_argument('--reschedule', action='store_true', help='갱신이 확인된 일정은 동일 행사명·국가의 유일한 기존 행을 갱신')
+    a=p.parse_args()
     items=json.loads(a.input.read_text(encoding='utf-8')); assert isinstance(items,list), 'JSON 배열 필요'
     incoming=[parse(i) for i in items]
     w=load_workbook(a.workbook); assert len(w.worksheets)==1
@@ -55,6 +57,8 @@ def main():
         exact=[i for i in matches if day(rows[i][5])==row[5]]
         pending=[i for i in matches if not rows[i][5]]
         candidates=exact or (pending if row[5] else matches)
+        if a.reschedule and row[5] and matches and not candidates:
+            candidates = matches
         if len(candidates)>1: raise ValueError(f'중복 후보 모호: {row[0]}')
         if candidates:
             i=candidates[0]; old=rows[i]; new=[v if v is not None else old[j] for j,v in enumerate(row)]

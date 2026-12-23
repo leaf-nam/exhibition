@@ -12,7 +12,7 @@
 ├── data/                     # 조사 결과 JSON 배열 (*.json)
 ├── scripts/
 │   ├── update_events.py      # JSON → 엑셀 반영
-│   └── build_site.py         # data/*.json → index.html 생성
+│   └── build_site.py         # data/*.json 및 data/<연도>/*.json → index.html 생성
 ├── backups/                  # 엑셀 자동 백업 (Git 제외)
 ├── index.html                # 배포용 페이지 (build_site.py 결과)
 ├── requirements.txt
@@ -54,17 +54,18 @@ AGENTS.md에 따라 2027년 행사 일정을 조사하고 엑셀에 반영해줘
 
 ### 3. 웹페이지(index.html) 만들기
 
-`data/` 아래의 모든 `*.json`을 병합해 `index.html` 하나로 만든다. 데이터가 HTML 안에 내장되므로 외부 CDN이나 서버가 필요 없다.
+`data/*.json`과 `data/<연도>/*.json`을 병합해 `index.html` 하나로 만든다. 데이터가 HTML 안에 내장되므로 외부 CDN이나 서버가 필요 없다.
 
 ```bash
-python3 scripts/build_site.py                          # data/*.json 전체 → ./index.html
+python3 scripts/build_site.py                          # 기본 데이터 전체 → ./index.html
 python3 scripts/build_site.py data/events.json data/event2_validated.json   # 파일 직접 지정
 python3 scripts/build_site.py -o docs/index.html       # 출력 경로 지정
 ```
 
-- 인자를 생략하면 현재 디렉터리의 `data/*.json`을 파일명 순으로 읽는다. 프로젝트 루트에서 실행한다.
+- 파일 인자를 생략하면 프로젝트 루트의 기본 데이터를 파일명 순으로 읽는다. `--events`는 기본 데이터 중 `data/events.json`을 대체한다.
 - 같은 행사(행사명+국가 기준)가 여러 파일에 있으면 병합하며, 나중에 읽은 파일의 값이 우선한다. `일정 공개` 상태는 `잠정`이나 `조사 대상`으로 내려가지 않는다.
 - 중복 후보가 모호하면 병합하지 않고 경고를 출력한 뒤 별도 행으로 추가한다.
+- 화살표로 행사가 있는 연도를 이동한다. 모바일에서는 행사명과 날짜를 누르면 세부정보가 펼쳐진다.
 - 페이지에서는 검색, 국내/해외·지역·월·유형·분야·상태 필터, 열 헤더 클릭 정렬을 쓸 수 있다. 날짜 미정 행은 맨 아래에 표시된다.
 
 ### 4. GitHub Pages 배포
@@ -82,3 +83,13 @@ git push
 
 - 일정은 변경될 수 있으므로 공개 전에 공식 출처로 다시 확인한다. `notes`에 "재확인 필요"가 적힌 항목은 그 내용이 페이지의 추가정보 열에 그대로 노출되니 정리 후 배포한다.
 - 출처 없는 확정 일정은 등록하지 않으며, 모르는 값은 `null`로 둔다. (`AGENTS.md` 참고)
+
+## kordfield.com 운영
+
+`/opt/exhibition`에서 실행하는 `exhibition-crawl.timer`가 매일 오전 6시(한국시간)에 공식 행사 페이지를 확인한다. 기존 2027년 행사와 이름이 일치하는 구조화 데이터 및 스크립트에 정의된 날짜 표기를 사용한다. 읽을 수 없거나 일정이 상충하는 출처는 기존 정보를 보존한다.
+
+변경이 확인되면 엑셀 검증과 반영, 웹페이지 생성을 모두 마친 뒤 `state/current` 링크를 교체한다. Nginx는 이 위치의 `index.html`을 `/exhibition/`에서 제공한다. 서빙 설정과 타이머 유닛은 `deploy/`에 있다.
+
+- 다음 실행 시간 확인은 `systemctl list-timers exhibition-crawl.timer`를 사용한다.
+- 실행 이력 확인은 `journalctl -u exhibition-crawl.service`를 사용한다.
+- 즉시 갱신은 `sudo systemctl start exhibition-crawl.service`로 실행한다.

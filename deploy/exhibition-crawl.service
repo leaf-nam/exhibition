@@ -1,0 +1,19 @@
+[Unit]
+Description=Refresh the exhibition schedule from official sources
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=kord-agent
+Group=kord-agent
+WorkingDirectory=/opt/exhibition
+ExecStart=/opt/exhibition/.venv/bin/python /opt/exhibition/scripts/crawl_events.py --state-dir /opt/exhibition/state
+TimeoutStartSec=20min
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/exhibition/state
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
