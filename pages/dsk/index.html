@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>픽소니어 부스 배치도</title>
+<meta name="claude:search" content="3m × 3m 전시 부스를 3D로 돌려 보고 집기를 옮겨 배치하는 도구. 카운터, 모니터, 터치스크린, 마네킹, 테이블과 카운터 위 전시품을 끌어서 옮기고 회전하며, 평면도와 관람객 시점으로 바꿔 보고, 거리 측정, 겹침과 부스 이탈 표시, 배치안 저장, Blender 스크립트 복사를 할 수 있다. 부스 플래너, 3D 배치도, booth layout planner.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b1c1e);--ink:light-dark(#17181a,#f0f0ee);--sub:light-dark(#5d5f63,#a9abaf);--line:light-dark(#d9d9d6,#38393c);--soft:light-dark(#f1f1ee,#28292c);--hall:light-dark(#dcdad4,#2a2b2d);--blue:light-dark(#1d4fb4,#8fb4ff);--on:light-dark(#fff,#10131a);--red:light-dark(#c42b1c,#ff8a7a);--amber:light-dark(#8a5300,#f0b95c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 316px}
+button,input,select{font:inherit;color:inherit}
+button{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:7px;background:var(--bg);cursor:pointer;white-space:nowrap}
+button:hover{background:var(--soft)}button:disabled{opacity:.4;cursor:default}
+button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--on)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+input{height:38px;width:100%;padding:0 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);font-size:16px}
+@media(pointer:coarse){button{min-height:44px}input{height:44px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{grid-column:1/-1;grid-row:1;position:relative;z-index:2;background:var(--bg);display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px 14px;border-bottom:1px solid var(--line)}
+h1{font-size:18px;font-weight:700;margin:0;line-height:1.2}
+.g{display:flex;gap:4px;flex-wrap:wrap}.push{margin-left:auto;align-items:center}
+</style>
+<header>
+<h1>픽소니어 부스 배치도</h1>
+<div class="g" id="views" role="group" aria-label="보기">
+<button data-v="iso" aria-pressed="true">입체</button><button data-v="plan" aria-pressed="false">평면도</button><button data-v="front" aria-pressed="false">정면</button><button data-v="eye" aria-pressed="false">관람객 시점</button></div>
+<div class="g push">
+<button id="undo" disabled>되돌리기</button><button id="redo" disabled>다시</button>
+<button id="measure" aria-pressed="false">거리 재기</button>
+<claude-comment></claude-comment><claude-share></claude-share></div>
+</header>
+<style>
+#stage{grid-row:2;grid-column:1;min-height:0;position:relative;overflow:hidden;background:var(--hall);touch-action:none}
+#stage canvas{display:block;outline-offset:-3px}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#labels span{position:absolute;left:0;top:0;padding:2px 7px;border-radius:5px;background:var(--bg);color:var(--ink);font-size:13px;font-weight:600;white-space:nowrap}
+#labels .sel{background:var(--blue);color:var(--on)}#labels .bad{background:var(--red);color:var(--on)}
+#hint{position:absolute;left:12px;bottom:12px;right:12px;margin:0;font-size:13px;pointer-events:none}
+#hint b{font-weight:500;display:inline-block;background:var(--bg);padding:5px 10px;border-radius:7px}
+#load{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:var(--hall);font-size:16px}
+</style>
+<main id="stage"><div id="labels"></div><p id="hint"><b></b></p><div id="load" role="status">부스 모델을 불러오는 중</div></main>
+<style>
+aside{grid-row:2;grid-column:2;min-height:0;border-left:1px solid var(--line);overflow-y:auto;overscroll-behavior:contain}
+section{padding:14px;border-bottom:1px solid var(--line)}
+h2{font-size:15px;font-weight:700;margin:0 0 8px}h2 small{font-weight:400;font-size:13px;color:var(--sub);margin-left:4px}
+.f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}.f label{font-size:13px;color:var(--sub)}
+.f.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+#ins p,.note{margin:0;font-size:13px;color:var(--sub)}#ins .bad{color:var(--red);font-weight:600}#ins .out{color:var(--amber);font-weight:600}
+ul{list-style:none;margin:0;padding:0}
+#list button{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;border:0;border-radius:6px;padding:0 8px;text-align:left}
+#list em{font-style:normal;font-size:13px;color:var(--amber)}#list em.bad{color:var(--red)}
+#list button[aria-pressed=true] em{color:inherit}
+#saved li{display:flex;align-items:center;gap:6px;padding:4px 0}#saved span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+form{display:flex;gap:6px;margin-bottom:8px}
+#out{margin-top:8px;min-height:1.4em}
+@media(max-width:700px){body{grid-template:auto minmax(0,1fr) 40dvh/minmax(0,1fr)}aside{grid-row:3;grid-column:1;border-left:0;border-top:1px solid var(--line)}header{padding:8px 10px;gap:6px}h1{width:100%;font-size:16px}header button{padding:0 9px}.push{margin-left:0}}
+</style>
+<aside>
+<section id="ins"></section>
+<section><h2>집기 추가</h2><div class="g" id="add"></div></section>
+<section id="list"></section>
+<section><h2>배치안 <small id="where"></small></h2>
+<form id="sf"><input id="nm" maxlength="40" placeholder="예: A안, 모니터 왼쪽" aria-label="배치안 이름"><button>저장</button></form>
+<ul id="saved"></ul></section>
+<section><h2>내보내기</h2><div class="g"><button id="png" hidden>이미지 저장</button><button id="bl">Blender 스크립트 복사</button></div>
+<p class="note" id="out" role="status">스크립트를 원본 v8 파일의 Scripting 탭에서 실행하면 이 배치가 반영됩니다.</p></section>
+</aside>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script type="module">
+import * as T from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+
+// 좌표는 Blender 원본과 같다: x 왼쪽→오른쪽, y 정면→뒷벽, 단위 m. 원점은 부스 정면 왼쪽 모서리.
+// 카운터 위 전시품(on)의 x,y는 카운터 중심 기준.
+const SIZE=3, $=i=>document.getElementById(i), rad=Math.PI/180;
+const CAT={
+  counter:{"name":"카운터","x":1.25,"y":0.149,"r":0,"w":2.4,"d":0.702,"h":0.75,"src":["GRP_Counter"]},
+  monitor1:{"name":"모니터 (소개 영상)","x":0.7,"y":0.85,"r":0,"w":0.97,"d":0.45,"h":1.71,"src":["Monitor43_1_Body","Monitor43_1_Display","Monitor43_1_Column","Monitor43_1_Base"]},
+  monitor2:{"name":"모니터 (PC 시연)","x":1.8,"y":0.85,"r":0,"w":0.97,"d":0.45,"h":1.71,"src":["Monitor43_2_Body","Monitor43_2_Display","Monitor43_2_Column","Monitor43_2_Base"]},
+  touch:{"name":"65인치 터치스크린","x":-0.6781,"y":-0.65,"r":11.0,"w":1.49,"d":0.6,"h":1.73,"src":["GRP_TouchScreen"]},
+  mannequin:{"name":"장비 착용 마네킹","x":3.24,"y":-0.8,"r":-28.0,"w":0.9,"d":0.9,"h":1.992,"src":["GRP_Mannequin"]},
+  table:{"name":"미팅 테이블","x":2.55,"y":2.55,"r":0,"w":0.7,"d":0.7,"h":0.75,"src":["Meeting_Table_Top","Meeting_Table_Leg"]},
+  chair1:{"name":"의자 1","x":1.95,"y":2.55,"r":0,"w":0.4,"d":0.4,"h":0.46,"src":["Chair_Seat_1","Chair_Leg_1"]},
+  chair2:{"name":"의자 2","x":2.55,"y":1.95,"r":0,"w":0.4,"d":0.4,"h":0.46,"src":["Chair_Seat_2","Chair_Leg_2"]},
+  storage:{"name":"보관 박스","x":0.35,"y":2.7,"r":0,"w":0.5,"d":0.4,"h":0.7,"src":["GRP_Storage"]},
+  drone:{"name":"드론","x":-0.4859,"y":0.001,"r":0,"w":0.36,"d":0.32,"h":0.124,"on":"counter","src":["Product_drone","Drone_Stand"]},
+  phone_1:{"name":"스마트폰 1","x":-1.066,"y":-0.039,"r":0,"w":0.068,"d":0.078,"h":0.16,"on":"counter","src":["Product_phone_1"]},
+  phone_2:{"name":"스마트폰 2","x":-0.948,"y":-0.039,"r":0,"w":0.068,"d":0.078,"h":0.16,"on":"counter","src":["Product_phone_2"]},
+  phone_3:{"name":"스마트폰 3","x":-0.8299,"y":-0.039,"r":0,"w":0.068,"d":0.078,"h":0.16,"on":"counter","src":["Product_phone_3"]},
+  goggle:{"name":"스마트 글라스","x":-0.0958,"y":0.0154,"r":0,"w":0.16,"d":0.198,"h":0.05,"on":"counter","src":["Product_goggle"]},
+  server:{"name":"서버","x":0.2703,"y":-0.025,"r":0,"w":0.312,"d":0.272,"h":0.126,"on":"counter","src":["Product_server"]},
+  qr1:{"name":"QR 안내판 1","x":0.6813,"y":0.12,"r":0,"w":0.25,"d":0.042,"h":0.32,"on":"counter","src":["QR_Stand_1","QR_Face_1"]},
+  qr2:{"name":"QR 안내판 2","x":0.9613,"y":0.12,"r":0,"w":0.25,"d":0.042,"h":0.32,"on":"counter","src":["QR_Stand_2","QR_Face_2"]},
+  card1:{"name":"이름표 (스마트폰)","x":-0.948,"y":-0.289,"r":0,"w":0.1,"d":0.02,"h":0.05,"on":"counter","src":["NameCard_1"]},
+  card3:{"name":"이름표 (드론)","x":-0.4859,"y":-0.289,"r":0,"w":0.1,"d":0.02,"h":0.05,"on":"counter","src":["NameCard_3"]},
+  card4:{"name":"이름표 (글라스)","x":-0.0958,"y":-0.289,"r":0,"w":0.1,"d":0.02,"h":0.05,"on":"counter","src":["NameCard_4"]},
+  card5:{"name":"이름표 (서버)","x":0.2703,"y":-0.289,"r":0,"w":0.1,"d":0.02,"h":0.05,"on":"counter","src":["NameCard_5"]}
+};
+const EXTRA={
+  person:{name:'사람 170 cm',w:.5,d:.3,h:1.7},
+  banner:{name:'X배너',w:.6,d:.4,h:1.8},
+  box:{name:'직접 입력 박스',w:.6,d:.6,h:.75}
+};
+const kindOf=k=>CAT[k]||EXTRA[k];
+const ORIGIN=Object.entries(CAT).map(([k,c])=>({id:k,kind:k,x:c.x,y:c.y,r:c.r,...(c.on?{on:c.on}:{})}));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const KEY='pixoneer-booth-draft-v1';
+const valid=a=>Array.isArray(a)&&a.length<300&&a.every(i=>i&&kindOf(i.kind)&&[i.x,i.y,i.r].every(Number.isFinite));
+let items=clone(ORIGIN);
+try{const d=JSON.parse(localStorage.getItem(KEY));if(valid(d))items=d}catch{}
+let sel=null,view='iso',past=[],future=[],measuring=false,mpts=[];
+const get=id=>items.find(i=>i.id===id);
+const dim=i=>{const k=kindOf(i.kind);return{w:i.w??k.w,d:i.d??k.d,h:i.h??k.h}};
+const nameOf=i=>{const n=kindOf(i.kind).name,s=items.filter(j=>j.kind===i.kind);return s.length>1?`${n} (${s.indexOf(i)+1})`:n};
+
+// ---------- 장면 ----------
+const stage=$('stage'),R=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:false});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;
+R.toneMapping=T.NeutralToneMapping;stage.prepend(R.domElement);
+const cv=R.domElement;cv.tabIndex=0;cv.setAttribute('aria-label','부스 3D 화면. 화살표 키로 선택한 집기를 옮깁니다.');
+const S=new T.Scene();
+S.environment=new T.PMREMGenerator(R).fromScene(new RoomEnvironment(),.04).texture;S.environmentIntensity=.55;
+const sun=new T.DirectionalLight(0xffffff,1.9);sun.position.set(-1.5,7,5.5);sun.target.position.set(1.5,0,-1);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-5,right:5,top:5,bottom:-5,near:.5,far:16});sun.shadow.bias=-.0004;sun.shadow.normalBias=.015;S.add(sun,sun.target);
+const hall=new T.Mesh(new T.PlaneGeometry(60,60),new T.MeshStandardMaterial({roughness:1}));hall.rotation.x=-Math.PI/2;hall.position.y=-.021;hall.receiveShadow=true;S.add(hall);
+const grid=new T.GridHelper(14,28,0x777777,0x777777);grid.material.transparent=true;grid.material.opacity=.22;grid.position.set(1.5,.002,-1.5);S.add(grid);
+const P=new T.PerspectiveCamera(38,1,.05,80),Oc=new T.OrthographicCamera(-3,3,3,-3,.1,40);
+const cp=new OrbitControls(P,cv),co=new OrbitControls(Oc,cv);
+cp.maxPolarAngle=1.54;cp.minDistance=.4;cp.maxDistance=16;
+co.enableRotate=false;co.mouseButtons.LEFT=T.MOUSE.PAN;co.touches.ONE=T.TOUCH.PAN;co.minZoom=.5;co.maxZoom=10;co.enabled=false;
+for(const c of[cp,co])c.addEventListener('change',()=>draw());
+const cam=()=>view==='plan'?Oc:P,ctl=()=>view==='plan'?co:cp;
+const css=n=>{const e=document.createElement('i');e.style.color=`var(${n})`;document.body.append(e);const c=getComputedStyle(e).color;e.remove();return new T.Color().setStyle(c.startsWith('rgb')?c:'#888')};
+let C={};
+function theme(){C={blue:css('--blue'),red:css('--red'),amber:css('--amber')};const h=css('--hall');S.background=h;hall.material.color.copy(h);S.fog=new T.Fog(h,14,30);if(ready)sync()}
+let queued=false,ready=false;
+function draw(){if(!queued){queued=true;requestAnimationFrame(()=>{queued=false;render()})}}
+
+const src={},booth={},nodes={},feet={};
+function text(t,x,y,rot=0,size=.2){const c=document.createElement('canvas'),g=c.getContext('2d');c.width=1024;c.height=128;g.font='600 84px "Pretendard Variable",Pretendard,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#8a8a86';g.fillText(t,512,66);
+  const x2=new T.CanvasTexture(c);x2.colorSpace=T.SRGBColorSpace;x2.anisotropy=4;const m=new T.Mesh(new T.PlaneGeometry(size*8,size),new T.MeshBasicMaterial({map:x2,transparent:true,depthWrite:false,toneMapped:false}));m.rotation.set(-Math.PI/2,0,rot);m.position.set(x,.004,-y);S.add(m)}
+const edge=new T.LineSegments(new T.BufferGeometry().setFromPoints([[0,0],[3,0],[3,0],[3,3],[3,3],[0,3],[0,3],[0,0]].map(([x,y])=>new T.Vector3(x,.006,-y))),new T.LineBasicMaterial({color:0x1d4fb4}));S.add(edge);
+
+const mat=(c,o={})=>new T.MeshStandardMaterial({color:c,roughness:.8,...o});
+function build(i){
+  const g=new T.Group(),{w,d,h}=dim(i);
+  const put=(geo,m,x,y,z)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);g.add(o);return o};
+  if(src[i.kind])g.add(src[i.kind].clone());
+  else if(i.kind==='person'){const m=mat(0x8d9096);
+    put(new T.CapsuleGeometry(.105,.17,6,16),m,0,1.575,0).scale.set(.85,.78,.95);
+    put(new T.CapsuleGeometry(.15,.38,6,16),m,0,1.13,0).scale.set(1.15,1,.75);
+    for(const s of[-1,1]){put(new T.CapsuleGeometry(.075,.7,6,12),m,s*.09,.425,0);put(new T.CapsuleGeometry(.045,.5,6,12),m,s*.2,1.08,0)}}
+  else if(i.kind==='banner'){const m=mat(0x333333);put(new T.BoxGeometry(w,h-.08,.012),mat(0xf3f3f1),0,h/2+.04,.06);
+    put(new T.BoxGeometry(w,.3,.013),mat(0x547cc3),0,h-.15,.061);put(new T.BoxGeometry(.025,h*.95,.025),m,0,h*.475,0);
+    for(const s of[-1,1]){const l=put(new T.BoxGeometry(.025,.03,.38),m,s*.12,.02,0);l.rotation.y=s*.6}}
+  else put(new T.BoxGeometry(w,h,d),mat(0xb9a88c),0,h/2,0);
+  g.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.userData.id=i.id}});
+  g.userData.key=JSON.stringify([i.kind,w,d,h]);return g}
+function foot(){const g=new T.Group();
+  const f=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({transparent:true,opacity:.22,depthWrite:false,toneMapped:false,side:2}));f.rotation.x=-Math.PI/2;
+  const l=new T.LineLoop(new T.BufferGeometry().setFromPoints([[-.5,-.5],[.5,-.5],[.5,.5],[-.5,.5]].map(([x,z])=>new T.Vector3(x,0,z))),new T.LineBasicMaterial({toneMapped:false}));
+  g.add(f,l);S.add(g);return g}
+function world(i){ // 월드 x,y,z,r
+  const p=i.on&&get(i.on);if(!p)return{x:i.x,y:i.y,z:0,r:i.r};
+  const a=p.r*rad,c=Math.cos(a),s=Math.sin(a);return{x:p.x+i.x*c-i.y*s,y:p.y+i.x*s+i.y*c,z:dim(p).h,r:p.r+i.r}}
+function corners(i,abs=true){const p=abs?world(i):i,{w,d}=dim(i),a=p.r*rad,c=Math.cos(a),s=Math.sin(a);
+  return[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>[p.x+u*w/2*c-v*d/2*s,p.y+u*w/2*s+v*d/2*c])}
+function hits(A,B,tol=.005){for(const Q of[A,B])for(let k=0;k<2;k++){const nx=Q[k+1][0]-Q[k][0],ny=Q[k+1][1]-Q[k][1],L=Math.hypot(nx,ny);
+  const pr=X=>{const v=X.map(([x,y])=>(x*nx+y*ny)/L);return[Math.min(...v),Math.max(...v)]},a=pr(A),b=pr(B);if(a[1]-tol<=b[0]||b[1]-tol<=a[0])return false}return true}
+let status={};
+function check(){status={};const by={};
+  for(const i of items)(by[i.on||'floor']??=[]).push([i,corners(i,false)]);
+  for(const g of Object.values(by))g.forEach(([a,A],n)=>{const s=status[a.id]={hit:[],out:0};
+    g.forEach(([b,B],m)=>{if(n!==m&&hits(A,B))s.hit.push(b)});
+    const p=a.on&&dim(get(a.on)),[x0,x1,y0,y1]=p?[-p.w/2,p.w/2,-p.d/2,p.d/2]:[0,SIZE,0,SIZE];
+    s.out=Math.max(0,...A.flatMap(([x,y])=>[x0-x,x-x1,y0-y,y-y1]));if(s.out<.006)s.out=0})}
+function sync(){
+  const live=new Set(items.map(i=>i.id));
+  for(const id in nodes)if(!live.has(id)){S.remove(nodes[id],feet[id]);delete nodes[id];delete feet[id]}
+  check();
+  for(const i of items){const{w,d,h}=dim(i);
+    if(nodes[i.id]&&nodes[i.id].userData.key!==JSON.stringify([i.kind,w,d,h])){S.remove(nodes[i.id]);delete nodes[i.id]}
+    const n=nodes[i.id]??=S.add(nodes[i.id]=build(i))&&nodes[i.id],p=world(i);
+    n.position.set(p.x,p.z,-p.y);n.rotation.y=p.r*rad;
+    const f=feet[i.id]??=foot(),s=status[i.id],on=sel===i.id;
+    f.position.set(p.x,p.z+.008,-p.y);f.rotation.y=p.r*rad;f.scale.set(w,1,d);
+    f.visible=on||!!s.hit.length||(view==='plan'&&!i.on);
+    const c=on?C.blue:s.hit.length?C.red:s.out?C.amber:C.blue;
+    f.children[0].material.color.copy(c);f.children[1].material.color.copy(c);f.children[0].material.opacity=on?.34:s.hit.length?.32:.1}
+  R.shadowMap.needsUpdate=true;draw()}
+// 카메라 쪽 벽은 비쳐 보이게
+const ghostM=new T.MeshBasicMaterial({color:0x9a9a96,transparent:true,opacity:.1,depthWrite:false});
+function ghost(k,on){const g=booth[k];if(!g||g.userData.g===on)return;g.userData.g=on;g.traverse(o=>{if(o.isMesh){o.userData.m??=o.material;o.material=on?ghostM:o.userData.m}})}
+const lab=$('labels'),pool=[];
+function render(){if(!ready)return;
+  const c=cam(),p=c.position;
+  if(view==='plan')for(const k of['B_back','B_left','B_right'])ghost(k,false);
+  else{ghost('B_back',p.z<-SIZE);ghost('B_left',p.x<0);ghost('B_right',p.x>SIZE)}
+  booth.B_frame.visible=view!=='plan';grid.material.opacity=view==='plan'?.3:.12;
+  R.render(S,c);
+  const L=[],W=stage.clientWidth,H=stage.clientHeight,v=new T.Vector3();
+  const at=(x,y,z,t,k)=>{v.set(x,y,z).project(c);if(v.z<1)L.push([t,k,(v.x+1)*W/2,(1-v.y)*H/2])};
+  for(const i of items){const on=i.id===sel;if(!(on||(view==='plan'&&!i.on)))continue;const q=world(i);
+    const up=view==='plan'?0:dim(i).h+.08;at(q.x,q.z+up,-q.y,nameOf(i),on?'sel':status[i.id].hit.length?'bad':'')}
+  if(mpts.length===2){const m=mpts[0].clone().add(mpts[1]).multiplyScalar(.5);at(m.x,m.y,m.z,(mpts[0].distanceTo(mpts[1])*100).toFixed(1)+' cm','sel')}
+  while(pool.length<L.length)pool.push(lab.appendChild(document.createElement('span')));
+  pool.forEach((e,n)=>{const l=L[n];e.hidden=!l;if(l){if(e.textContent!==l[0])e.textContent=l[0];e.className=l[1];e.style.transform=`translate(${l[2]}px,${l[3]}px) translate(-50%,-50%)`}})}
+function size(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;R.setSize(w,h);P.aspect=w/h;
+  P.fov=2*Math.atan(Math.tan(19*rad)*Math.max(1,1.15/P.aspect))/rad;P.updateProjectionMatrix();
+  const s=Math.max(3.05,3.6*h/w);Object.assign(Oc,{left:-s*w/h,right:s*w/h,top:s,bottom:-s});Oc.updateProjectionMatrix();draw()}
+new ResizeObserver(size).observe(stage);
+const HINT={iso:'빈 곳을 끌면 회전, 휠이나 두 손가락으로 확대. 집기를 눌러 고른 뒤 끌면 옮겨집니다.',plan:'집기를 끌어 옮기고, 빈 곳을 끌면 화면이 움직입니다. 격자 한 칸은 50 cm.'};
+const hint=t=>$('hint').firstChild.textContent=t||HINT[view]||HINT.iso;
+function setView(v){view=v;cp.enabled=v!=='plan';sun.position.set(...(v==='plan'?[1.3,9,-.6]:[-1.5,7,5.5]));co.enabled=v==='plan';
+  const V={iso:[[2.7,3.7,6.4],[1.2,.75,-.7]],front:[[1.5,1.5,8.2],[1.3,1.25,-1]],eye:[[1.5,1.6,3.6],[1.35,1.25,-1]]}[v];
+  if(V){P.position.set(...V[0]);cp.target.set(...V[1]);cp.update()}
+  else{Oc.position.set(1.35,12,-.7);co.target.set(1.35,0,-.7);Oc.zoom=1;Oc.updateProjectionMatrix();co.update()}
+  document.querySelectorAll('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));hint();sync()}
+$('views').onclick=e=>{const v=e.target.dataset.v;if(v)setView(v)};
+
+// ---------- 상태 ----------
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(items))}catch{}}
+function commit(before){if(JSON.stringify(before)===JSON.stringify(items))return;past.push(before);if(past.length>100)past.shift();future=[];persist();refresh()}
+function edit(fn){const b=clone(items);fn();commit(b)}
+function jump(a,b){if(!a.length)return;b.push(items);items=a.pop();if(!get(sel))sel=null;persist();refresh()}
+$('undo').onclick=()=>jump(past,future);$('redo').onclick=()=>jump(future,past);
+function refresh(){sync();panel();$('undo').disabled=!past.length;$('redo').disabled=!future.length}
+function pick(id){if(sel===id)return;sel=id;sync();panel()}
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+// 가장 가까운 모서리 기준 거리(회전하면 바깥 사각형 기준)
+function box(i){const c=corners(i,false),xs=c.map(p=>p[0]),ys=c.map(p=>p[1]);return[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]}
+function base(i){const p=i.on&&get(i.on);return p?[-dim(p).w/2,-dim(p).d/2]:[0,0]}
+const cm=v=>+(v*100).toFixed(1)+0;
+function issue(s){return s.hit.length?['겹침','bad']:s.out?[`부스 밖 ${Math.round(s.out*100)} cm`,'']:null}
+function panel(){
+  const box0=$('ins'),i=get(sel);box0.replaceChildren();
+  if(!i){const n=items.filter(x=>!x.on),o=n.filter(x=>status[x.id].out).length,h=items.filter(x=>status[x.id].hit.length).length;
+    box0.append(el('h2',{textContent:'부스 3 m × 3 m'}),el('p',{textContent:`바닥 집기 ${n.length}개. ${o?`${o}개가 부스 경계를 벗어나 있고, `:'모두 경계 안에 있고, '}${h?`${h}개가 서로 겹칩니다.`:'겹치는 집기는 없습니다.'}`}))}
+  else{const{w,d,h}=dim(i),s=status[i.id],b=box(i),z=base(i);
+    box0.append(el('h2',{textContent:nameOf(i)}),el('p',{textContent:`폭 ${cm(w)} × 깊이 ${cm(d)} × 높이 ${cm(h)} cm`}));
+    if(s.hit.length)box0.append(el('p',{className:'bad',textContent:'겹침: '+s.hit.map(nameOf).join(', ')}));
+    if(s.out)box0.append(el('p',{className:'out',textContent:(i.on?'카운터':'부스')+` 경계를 ${Math.round(s.out*100)} cm 벗어남`}));
+    const num=(id,l,v,set,step=1)=>{const n=el('input',{id,type:'number',step,value:v});n.onchange=()=>{const x=parseFloat(n.value);if(Number.isFinite(x))edit(()=>set(x));else panel()};return el('label',{},l,n)};
+    const f=el('div',{className:'f'},
+      num('fx',i.on?'카운터 왼쪽':'왼쪽 벽에서',cm(b[0]-z[0]),v=>i.x+=v/100-(b[0]-z[0])),
+      num('fy',i.on?'카운터 앞':'정면 선에서',cm(b[1]-z[1]),v=>i.y+=v/100-(b[1]-z[1])),
+      num('fr','회전(도)',+i.r.toFixed(1),v=>i.r=norm(v),5));box0.append(f);
+    if(i.kind==='box')box0.append(el('div',{className:'f'},...[['w','폭'],['d','깊이'],['h','높이']].map(([k,l])=>num('f'+k,l,cm(dim(i)[k]),v=>i[k]=Math.min(6,Math.max(.05,v/100))))));
+    const B=(t,fn)=>el('button',{type:'button',textContent:t,onclick:fn});
+    box0.append(el('div',{className:'g'},B('왼쪽 15°',()=>turn(15)),B('오른쪽 15°',()=>turn(-15)),B('90°',()=>turn(90)),B('복제',dup),B('삭제',del)))}
+  const L=$('list');const top=L.parentNode.scrollTop;L.replaceChildren();
+  for(const[t,g]of[['바닥 집기',items.filter(x=>!x.on)],['카운터 위 전시품',items.filter(x=>x.on)]]){if(!g.length)continue;
+    L.append(el('h2',{textContent:t}),el('ul',{style:'margin-bottom:12px'},...g.map(x=>{const q=issue(status[x.id]);const k=el('button',{type:'button',onclick:()=>{pick(x.id)}},nameOf(x));
+      k.dataset.id=x.id;k.setAttribute('aria-pressed',x.id===sel);if(q)k.append(el('em',{className:q[1],textContent:x.on&&!q[1]?'카운터 밖':q[0]}));return el('li',{},k)})))}
+  L.parentNode.scrollTop=top}
+const norm=r=>{r=((r+180)%360+360)%360-180;return r===-180?180:r};
+const turn=a=>{const i=get(sel);if(i)edit(()=>i.r=norm(i.r+a))};
+const uid=()=>'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function dup(){const i=get(sel);if(!i)return;edit(()=>{const n={...clone(i),id:uid()};n.x+=i.on?dim(i).w+.03:.3;n.y-=i.on?0:.3;items.push(n);sel=n.id})}
+function del(){const i=get(sel);if(!i)return;edit(()=>{items=items.filter(x=>x!==i&&x.on!==i.id);sel=null})}
+for(const k of['table','chair1','monitor1','person','banner','box'])$('add').append(el('button',{type:'button',textContent:{chair1:'의자',monitor1:'43인치 모니터'}[k]||kindOf(k).name,onclick:()=>edit(()=>{
+  const n={id:uid(),kind:k,x:1.5,y:1.5,r:0};let best=null; // 빈 자리 찾기
+  for(let y=.3;y<=2.7;y+=.1)for(let x=.3;x<=2.7;x+=.1){n.x=+x.toFixed(2);n.y=+y.toFixed(2);const A=corners(n);if(A.some(p=>p.some(v=>v<.03||v>SIZE-.03)))continue;
+    if(items.some(j=>!j.on&&hits(A,corners(j))))continue;const s=Math.hypot(x-1.5,y-1.6);if(!best||s<best[0])best=[s,n.x,n.y]}
+  [n.x,n.y]=best?best.slice(1):[1.5,-1.5];items.push(n);sel=n.id})}));
+
+// ---------- 끌기 ----------
+const ray=new T.Raycaster(),ndc=new T.Vector2();
+function aim(e){const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);ray.setFromCamera(ndc,cam())}
+function hitItem(){const h=ray.intersectObjects(Object.values(nodes),true)[0];return h&&h.object.userData.id}
+function onPlane(z){return ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-z),new T.Vector3())}
+let drag=null,down=null;
+cv.addEventListener('pointerdown',e=>{if(!ready||e.button||!e.isPrimary){if(!e.isPrimary)cancel();return}
+  aim(e);down={x:e.clientX,y:e.clientY};if(measuring)return;
+  const id=hitItem();down.id=id;
+  if(id&&(id===sel||(view==='plan'&&!get(sel)?.on||get(id)?.on===undefined&&view==='plan'))){
+    let t=get(id);if(view==='plan'&&t.on&&id!==sel)t=get(t.on)||t;
+    if(t.id!==sel)pick(t.id);
+    const z=world(t).z,p=onPlane(z);if(!p)return;
+    drag={i:t,z,p,x:t.x,y:t.y,before:clone(items),moved:false};ctl().enabled=false;cv.setPointerCapture(e.pointerId)}
+},true);
+cv.addEventListener('pointermove',e=>{
+  if(!drag){if(ready&&e.pointerType==='mouse'&&!e.buttons){aim(e);cv.style.cursor=measuring?'crosshair':hitItem()?'pointer':''}return}
+  if(!e.isPrimary)return;aim(e);const p=onPlane(drag.z);if(!p)return;
+  if(!drag.moved&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<5)return;drag.moved=true;cv.style.cursor='grabbing';
+  let dx=p.x-drag.p.x,dy=-(p.z-drag.p.z);const i=drag.i,par=i.on&&get(i.on);
+  if(par){const a=-par.r*rad;[dx,dy]=[dx*Math.cos(a)-dy*Math.sin(a),dx*Math.sin(a)+dy*Math.cos(a)]}
+  const g=e.altKey?.001:par?.01:.05,sn=v=>Math.round(v/g)*g;
+  i.x=drag.x+sn(dx);i.y=drag.y+sn(dy);
+  if(par){const q=dim(par),b=box(i),hw=(b[2]-b[0])/2,hd=(b[3]-b[1])/2,cl=(v,m)=>Math.max(-m,Math.min(m,v));i.x=cl(i.x,Math.max(0,q.w/2-hw));i.y=cl(i.y,Math.max(0,q.d/2-hd))}
+  else{i.x=Math.max(-4,Math.min(7,i.x));i.y=Math.max(-5,Math.min(5,i.y))}
+  sync();const f=$('fx');if(f){const b=box(i),z=base(i);f.value=cm(b[0]-z[0]);$('fy').value=cm(b[1]-z[1])}});
+function cancel(){if(drag){items=drag.before;drag=null;ctl().enabled=true;down=null;refresh()}}
+cv.addEventListener('pointerup',e=>{if(!down||!e.isPrimary)return;const still=Math.hypot(e.clientX-down.x,e.clientY-down.y)<5,id=down.id;down=null;
+  if(drag){const d=drag;drag=null;ctl().enabled=true;cv.style.cursor='';if(d.moved)commit(d.before);else if(id!==sel&&still)pick(id);return}
+  if(!still)return;
+  if(measuring){aim(e);const h=ray.intersectObjects([...Object.values(nodes),...Object.values(booth).filter(b=>b.visible&&!b.userData.g),hall],true)[0];if(h)mark(h.point);return}
+  pick(id||null)});
+cv.addEventListener('pointercancel',cancel);
+const ml=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({depthTest:false,toneMapped:false}));ml.renderOrder=9;ml.frustumCulled=false;
+const dots=new T.Points(new T.BufferGeometry(),new T.PointsMaterial({size:9,sizeAttenuation:false,depthTest:false,toneMapped:false}));dots.renderOrder=9;dots.frustumCulled=false;S.add(ml,dots);
+function mark(p){if(mpts.length===2)mpts=[];mpts.push(p.clone());showM();hint(mpts.length===1?'끝점을 누르세요.':'다른 곳을 누르면 새로 잽니다.')}
+function showM(){for(const o of[ml,dots]){o.geometry.dispose();o.geometry=new T.BufferGeometry().setFromPoints(mpts);o.visible=mpts.length>0;o.material.color.copy(C.red)}draw()}
+$('measure').onclick=()=>{measuring=!measuring;mpts=[];$('measure').setAttribute('aria-pressed',measuring);if(measuring)pick(null);showM();hint(measuring?'시작점을 누르세요. 바닥, 벽, 집기 어디든 됩니다.':'')};
+addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const k=e.key.toLowerCase();
+  if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?jump(future,past):jump(past,future);return}
+  if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();jump(future,past);return}
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(k==='escape'){if(measuring)$('measure').click();else pick(null);return}
+  const i=get(sel);if(!i)return;const m={arrowleft:[-1,0],arrowright:[1,0],arrowup:[0,1],arrowdown:[0,-1]}[k],s=e.shiftKey||i.on?.01:.05;
+  if(m){e.preventDefault();edit(()=>{i.x+=m[0]*s;i.y+=m[1]*s})}
+  else if(k==='r')turn(e.shiftKey?-15:15);else if(k==='delete'||k==='backspace'){e.preventDefault();del()}});
+
+// ---------- 저장 / 내보내기 ----------
+let db=null,rows=[];const LS='pixoneer-booth-saved-v1',say=t=>$('out').textContent=t;
+const slim=()=>items.map(i=>({...i,x:+i.x.toFixed(4),y:+i.y.toFixed(4),r:+i.r.toFixed(2)}));
+function useLayout(a){if(!valid(a)){say('이 배치안은 읽을 수 없습니다.');return}edit(()=>{items=clone(a);sel=null})}
+function saved(){const ul=$('saved');ul.replaceChildren(el('li',{},el('span',{textContent:'원본 v8 배치'}),el('button',{type:'button',textContent:'열기',onclick:()=>useLayout(ORIGIN)})),
+  ...rows.map(r=>{const x=el('button',{type:'button',textContent:'삭제'});let arm=0;x.onclick=async()=>{if(!arm){arm=1;x.textContent='정말 삭제';setTimeout(()=>{arm=0;x.textContent='삭제'},3000);return}
+      try{if(db)await db.doc('layouts/'+r.id).delete();else{rows=rows.filter(q=>q!==r);local()}}catch{say('삭제하지 못했습니다. 편집 권한이 필요할 수 있습니다.')}};
+    return el('li',{},el('span',{textContent:String(r.name),title:String(r.name)}),el('button',{type:'button',textContent:'열기',onclick:()=>useLayout(r.items)}),x)}))}
+function local(){try{localStorage.setItem(LS,JSON.stringify(rows))}catch{}saved()}
+$('sf').onsubmit=async e=>{e.preventDefault();const name=$('nm').value.trim();if(!name){$('nm').focus();return}
+  const old=rows.find(r=>r.name===name),id=old?old.id:uid(),doc={name,items:slim(),at:Date.now()};
+  try{if(db)await db.doc('layouts/'+id).set(doc);else{rows=[...rows.filter(r=>r.id!==id),{id,...doc}];local()}$('nm').value='';say(`'${name}' 배치안을 ${old?'덮어썼습니다':'저장했습니다'}.`)}
+  catch{say('저장하지 못했습니다. 편집 권한이 있는지 확인해 주세요.')}};
+(async()=>{try{rows=JSON.parse(localStorage.getItem(LS))||[]}catch{}if(!Array.isArray(rows))rows=[];$('where').textContent='이 브라우저에 저장';saved();
+  const c=window.claude;if(!c?.use)return;
+  c.use('downloads').then(d=>{if(!d)return;$('png').hidden=false;$('png').onclick=()=>{render();cv.toBlob(async b=>{try{await d.save({filename:`booth-${view}.png`,data:b});say('이미지를 저장했습니다.')}catch{say('이미지를 저장하지 않았습니다.')}})}}).catch(()=>{});
+  try{const d=await c.use('db');if(!d)return;const mine=rows;
+    d.collection('layouts').onSnapshot(s=>{if(!db){db=d;$('where').textContent='공유받은 사람도 함께 봄'}rows=s.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>(a.at||0)-(b.at||0));saved()},()=>{if(!db){rows=mine;saved()}})}catch{}})();
+$('bl').onclick=async()=>{
+  const mv=[],gone=[];for(const[k,c]of Object.entries(CAT)){const i=get(k);if(!i){gone.push(...c.src);continue}const p=world(i),q=world({...c,on:undefined}),o=c.on?world({x:c.x,y:c.y,r:c.r,on:null,...originWorld(c)}):q;
+    mv.push([c.src,[o.x,o.y,+(p.z-(c.on?.75:0)).toFixed(3)],[+p.x.toFixed(4),+p.y.toFixed(4)],+(p.r-o.r).toFixed(2)])}
+  const ex=items.filter(i=>i.id!==i.kind).map(i=>{const p=world(i),d=dim(i);return[nameOf(i),+p.x.toFixed(3),+p.y.toFixed(3),+p.z.toFixed(3),+p.r.toFixed(1),d.w,d.d,d.h]});
+  const code=`# 픽소니어 부스 배치 적용 (Pixoneer_booth_v8_screens.blend에서 실행, 여러 번 실행해도 안전)
+import bpy, math
+from mathutils import Matrix
+MOVE = ${JSON.stringify(mv)}
+HIDE = ${JSON.stringify(gone)}
+ADDED = ${JSON.stringify(ex)}  # 이름, x, y, z, 회전, 폭, 깊이, 높이 -> 박스로 추가
+D = bpy.data.objects
+for names, *_ in MOVE:
+    for n in names:
+        o = D[n]
+        if 'web0' not in o: o['web0'] = [v for row in o.matrix_world for v in row]
+for names, a, b, r in MOVE:
+    M = Matrix.Translation((b[0], b[1], a[2])) @ Matrix.Rotation(math.radians(r), 4, 'Z') @ Matrix.Translation((-a[0], -a[1], 0))
+    for n in names:
+        o = D[n]; w = list(o['web0'])
+        o.matrix_world = M @ Matrix([w[i:i+4] for i in (0, 4, 8, 12)])
+        bpy.context.view_layer.update()
+def tree(o):
+    yield o
+    for c in o.children: yield from tree(c)
+hidden = {o.name for n in HIDE for o in tree(D[n])}
+for names, *_ in MOVE:
+    for n in names:
+        for o in tree(D[n]):
+            if 'web_hidden' in o and o.name not in hidden: o.hide_viewport = o.hide_render = False; del o['web_hidden']
+for n in hidden:
+    if not D[n].hide_render: D[n].hide_viewport = D[n].hide_render = True; D[n]['web_hidden'] = 1
+for o in [o for o in D if o.name.startswith('WEB_')]: D.remove(o)
+for n, x, y, z, r, w, d, h in ADDED:
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(x, y, z + h / 2), rotation=(0, 0, math.radians(r)))
+    o = bpy.context.object; o.name = 'WEB_' + n; o.scale = (w, d, h)
+`;
+  window.__bl=code;
+  try{await navigator.clipboard.writeText(code);say('스크립트를 복사했습니다. Blender의 Scripting 탭에 붙여 넣고 실행하세요.')}
+  catch{const t=el('textarea',{value:code,readOnly:true,rows:5,style:'width:100%;font:13px monospace'});$('out').replaceChildren('복사가 막혀 있어 아래에서 직접 복사하세요.',t);t.select()}};
+const originWorld=c=>{const p=CAT[c.on];return{x:p.x+c.x,y:p.y+c.y}};
+
+// ---------- 불러오기 ----------
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);new MutationObserver(theme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+(async()=>{const L=$('load');try{
+  const r=await fetch('booth.glb');if(!r.ok)throw 0;const rd=r.body.getReader(),parts=[];let n=0;
+  for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;L.textContent=`부스 모델을 불러오는 중 ${(n/1e6).toFixed(1)} / 4.2 MB`}
+  const buf=await new Blob(parts).arrayBuffer(),cib=self.createImageBitmap;self.createImageBitmap=undefined; // blob fetch 대신 <img>로 텍스처 로드
+  const pr=new GLTFLoader().parseAsync(buf,'');self.createImageBitmap=cib;const g=await pr;
+  g.scene.updateMatrixWorld(true);
+  g.scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;const m=o.material;if(m.map)m.map.anisotropy=8;if(m.emissiveMap){m.color.set(0);m.map=null;m.emissiveIntensity=.95;m.roughness=.4}if(m.transparent)o.castShadow=false}});
+  for(const o of[...g.scene.children]){const k=o.name;if(k.startsWith('B_')){booth[k]=o;S.add(o)}else src[k]=o}
+  await document.fonts?.load('600 84px "Pretendard Variable"','정면 통로').catch(()=>{});
+  text('뒷벽 3 m',1.5,3.2);text('깊이 3 m',3.25,1.7,Math.PI/2);text('정면(통로)',1.4,-1.75);
+  for(const k in booth)booth[k].traverse(o=>{if(o.isMesh&&k!=="B_floor"&&k!=="B_back")o.castShadow=false});ready=true;theme();size();setView('iso');panel();L.remove();window.__booth={get items(){return items},P,Oc,world,get,nodes,setView,pick}
+}catch(e){console.error(e);L.textContent='모델을 불러오지 못했습니다. 새로고침해 주세요.'}})();
+</script>
+</body>
+</html>
