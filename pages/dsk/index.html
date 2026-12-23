@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>픽소니어 부스 배치도</title>
-<meta name="claude:search" content="3m × 3m 전시 부스를 3D로 돌려 보고 집기를 옮겨 배치하는 도구. 카운터, 모니터, 터치스크린, 마네킹, 테이블과 카운터 위 전시품을 끌어서 옮기고 회전하며, 평면도와 관람객 시점으로 바꿔 보고, 거리 측정, 겹침과 부스 이탈 표시, 배치안 저장, Blender 스크립트 복사를 할 수 있다. 부스 플래너, 3D 배치도, booth layout planner.">
+<meta name="claude:search" content="3m × 3m 전시 부스를 3D로 돌려 보고 집기를 옮겨 배치하는 도구. 카운터, 모니터, 터치스크린, 마네킹, 테이블과 카운터 위 전시품을 끌어서 옮기고 회전하며, 평면도와 관람객 시점으로 바꿔 보고, 거리 측정, 겹침과 부스 이탈 표시, 배치안 저장, Blender 스크립트 복사를 할 수 있다. 벽 포스터나 모니터 화면을 누르면 연결된 이미지, 영상, PDF가 열린다. 부스 플래너, 3D 배치도, booth layout planner.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
 <style>
@@ -56,8 +56,8 @@ h2{font-size:15px;font-weight:700;margin:0 0 8px}h2 small{font-weight:400;font-s
 .f.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 #ins p,.note{margin:0;font-size:13px;color:var(--sub)}#ins .bad{color:var(--red);font-weight:600}#ins .out{color:var(--amber);font-weight:600}
 ul{list-style:none;margin:0;padding:0}
-#list button{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;border:0;border-radius:6px;padding:0 8px;text-align:left}
-#list em{font-style:normal;font-size:13px;color:var(--amber)}#list em.bad{color:var(--red)}
+#list button,.rows button{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;border:0;border-radius:6px;padding:0 8px;text-align:left}
+#list em,.rows em{font-style:normal;font-size:13px;color:var(--amber)}#list em.bad{color:var(--red)}
 #list button[aria-pressed=true] em{color:inherit}
 #saved li{display:flex;align-items:center;gap:6px;padding:4px 0}#saved span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 form{display:flex;gap:6px;margin-bottom:8px}
@@ -68,12 +68,28 @@ form{display:flex;gap:6px;margin-bottom:8px}
 <section id="ins"></section>
 <section><h2>집기 추가</h2><div class="g" id="add"></div></section>
 <section id="list"></section>
+<section><h2>포스터와 화면 파일</h2><ul id="slots" class="rows"></ul></section>
 <section><h2>배치안 <small id="where"></small></h2>
 <form id="sf"><input id="nm" maxlength="40" placeholder="예: A안, 모니터 왼쪽" aria-label="배치안 이름"><button>저장</button></form>
 <ul id="saved"></ul></section>
 <section><h2>내보내기</h2><div class="g"><button id="png" hidden>이미지 저장</button><button id="bl">Blender 스크립트 복사</button></div>
 <p class="note" id="out" role="status">스크립트를 원본 v8 파일의 Scripting 탭에서 실행하면 이 배치가 반영됩니다.</p></section>
 </aside>
+<style>
+dialog{width:min(1100px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);padding:0;border:0;border-radius:10px;background:var(--bg);color:var(--ink);overflow:hidden}
+dialog [hidden]{display:none}dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:#000a}
+dialog>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px}
+dialog h2{margin:0 auto 0 0;font-size:17px}dialog h2 small{display:block;margin:0;overflow-wrap:anywhere}
+#body{flex:1;min-height:120px;overflow:auto;padding:0;background:var(--soft);display:block;text-align:center}
+#body img,#body video,#body canvas{display:block;margin:0 auto 8px;max-width:100%;height:auto}#body img,#body video,#body canvas:only-child{width:auto;max-height:calc(100dvh - 210px)}#body p{padding:40px 16px;margin:0}
+#lf{display:flex;flex:1 1 260px;margin:0}#msg{flex-basis:100%;margin:0;font-size:13px;color:var(--sub)}#msg:empty{display:none}
+a.b{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:7px;background:var(--blue);color:var(--on);text-decoration:none}
+</style>
+<dialog id="dlg" aria-labelledby="dt"><div><h2 id="dt"></h2><button id="dsave" hidden>내려받기</button><button id="dx">닫기</button></div>
+<div id="body"></div>
+<div id="edit" hidden><button id="up">파일 연결</button><input id="file" type="file" hidden accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,video/mp4,video/webm,application/pdf"><button id="un">연결 해제</button>
+<form id="lf"><input id="lk" type="url" placeholder="또는 https:// 링크 주소" aria-label="링크 주소"><button>링크 연결</button></form></div>
+<div><p id="msg" role="status"></p></div></dialog>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 <script type="module">
 import * as T from 'three';
@@ -220,7 +236,7 @@ function size(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
   P.fov=2*Math.atan(Math.tan(19*rad)*Math.max(1,1.15/P.aspect))/rad;P.updateProjectionMatrix();
   const s=Math.max(3.05,3.6*h/w);Object.assign(Oc,{left:-s*w/h,right:s*w/h,top:s,bottom:-s});Oc.updateProjectionMatrix();draw()}
 new ResizeObserver(size).observe(stage);
-const HINT={iso:'빈 곳을 끌면 회전, 휠이나 두 손가락으로 확대. 집기를 눌러 고른 뒤 끌면 옮겨집니다.',plan:'집기를 끌어 옮기고, 빈 곳을 끌면 화면이 움직입니다. 격자 한 칸은 50 cm.'};
+const HINT={iso:'빈 곳을 끌면 회전, 휠이나 두 손가락으로 확대. 집기를 눌러 고른 뒤 끌면 옮겨집니다. 포스터나 화면을 누르면 파일이 열립니다.',plan:'집기를 끌어 옮기고, 빈 곳을 끌면 화면이 움직입니다. 격자 한 칸은 50 cm.'};
 const hint=t=>$('hint').firstChild.textContent=t||HINT[view]||HINT.iso;
 function setView(v){view=v;cp.enabled=v!=='plan';sun.position.set(...(v==='plan'?[1.3,9,-.6]:[-1.5,7,5.5]));co.enabled=v==='plan';
   const V={iso:[[2.7,3.7,6.4],[1.2,.75,-.7]],front:[[1.5,1.5,8.2],[1.3,1.25,-1]],eye:[[1.5,1.6,3.6],[1.35,1.25,-1]]}[v];
@@ -278,7 +294,9 @@ for(const k of['table','chair1','monitor1','person','banner','box'])$('add').app
 // ---------- 끌기 ----------
 const ray=new T.Raycaster(),ndc=new T.Vector2();
 function aim(e){const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);ray.setFromCamera(ndc,cam())}
-function hitItem(){const h=ray.intersectObjects(Object.values(nodes),true)[0];return h&&h.object.userData.id}
+let hitP=null;
+function hitItem(){const h=ray.intersectObjects(Object.values(nodes),true)[0];hitP=h?h.point:null;return h&&h.object.userData.id}
+function hitSlot(){const h=ray.intersectObjects([...Object.values(nodes),...posters],true).find(x=>!x.object.userData.m||x.object.material===x.object.userData.m);return h&&h.object.userData.slot}
 function onPlane(z){return ray.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),-z),new T.Vector3())}
 let drag=null,down=null;
 cv.addEventListener('pointerdown',e=>{if(!ready||e.button||!e.isPrimary){if(!e.isPrimary)cancel();return}
@@ -287,12 +305,15 @@ cv.addEventListener('pointerdown',e=>{if(!ready||e.button||!e.isPrimary){if(!e.i
   if(id&&(id===sel||(view==='plan'&&!get(sel)?.on||get(id)?.on===undefined&&view==='plan'))){
     let t=get(id);if(view==='plan'&&t.on&&id!==sel)t=get(t.on)||t;
     if(t.id!==sel)pick(t.id);
-    const z=world(t).z,p=onPlane(z);if(!p)return;
-    drag={i:t,z,p,x:t.x,y:t.y,before:clone(items),moved:false};ctl().enabled=false;cv.setPointerCapture(e.pointerId)}
+    const z=hitP.y,p=hitP.clone();
+    // 눈높이처럼 바닥을 비스듬히 볼 때는 화면 이동량으로 옮긴다(위로 끌면 뒤로)
+    let flat=null;if(view!=='plan'&&Math.abs(ray.ray.direction.y)<.35){const f=P.getWorldDirection(new T.Vector3()).setY(0).normalize();
+      flat={k:P.position.distanceTo(p)*2*Math.tan(P.fov*rad/2)/stage.clientHeight,f,r:new T.Vector3(-f.z,0,f.x)}}
+    drag={i:t,z,p,flat,x:t.x,y:t.y,before:clone(items),moved:false};ctl().enabled=false;cv.setPointerCapture(e.pointerId)}
 },true);
 cv.addEventListener('pointermove',e=>{
-  if(!drag){if(ready&&e.pointerType==='mouse'&&!e.buttons){aim(e);cv.style.cursor=measuring?'crosshair':hitItem()?'pointer':''}return}
-  if(!e.isPrimary)return;aim(e);const p=onPlane(drag.z);if(!p)return;
+  if(!drag){if(ready&&e.pointerType==='mouse'&&!e.buttons){aim(e);const s=!measuring&&view!=='plan'&&hitSlot();cv.style.cursor=measuring?'crosshair':s||hitItem()?'pointer':'';cv.title=s?SLOT[s][0]+' 열기':''}return}
+  if(!e.isPrimary)return;aim(e);const F=drag.flat,p=F?drag.p.clone().addScaledVector(F.r,(e.clientX-down.x)*F.k).addScaledVector(F.f,(down.y-e.clientY)*F.k):onPlane(drag.z);if(!p)return;
   if(!drag.moved&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<5)return;drag.moved=true;cv.style.cursor='grabbing';
   let dx=p.x-drag.p.x,dy=-(p.z-drag.p.z);const i=drag.i,par=i.on&&get(i.on);
   if(par){const a=-par.r*rad;[dx,dy]=[dx*Math.cos(a)-dy*Math.sin(a),dx*Math.sin(a)+dy*Math.cos(a)]}
@@ -303,17 +324,17 @@ cv.addEventListener('pointermove',e=>{
   sync();const f=$('fx');if(f){const b=box(i),z=base(i);f.value=cm(b[0]-z[0]);$('fy').value=cm(b[1]-z[1])}});
 function cancel(){if(drag){items=drag.before;drag=null;ctl().enabled=true;down=null;refresh()}}
 cv.addEventListener('pointerup',e=>{if(!down||!e.isPrimary)return;const still=Math.hypot(e.clientX-down.x,e.clientY-down.y)<5,id=down.id;down=null;
-  if(drag){const d=drag;drag=null;ctl().enabled=true;cv.style.cursor='';if(d.moved)commit(d.before);else if(id!==sel&&still)pick(id);return}
+  if(drag){const d=drag;drag=null;ctl().enabled=true;cv.style.cursor='';if(d.moved)commit(d.before);else if(still){if(id!==sel)pick(id);aim(e);tryOpen()}return}
   if(!still)return;
   if(measuring){aim(e);const h=ray.intersectObjects([...Object.values(nodes),...Object.values(booth).filter(b=>b.visible&&!b.userData.g),hall],true)[0];if(h)mark(h.point);return}
-  pick(id||null)});
+  aim(e);const s=view!=='plan'&&hitSlot();pick(s&&posters.some(p=>p.userData.slot===s)?null:id||null);if(s)openSlot(s)});
 cv.addEventListener('pointercancel',cancel);
 const ml=new T.Line(new T.BufferGeometry(),new T.LineBasicMaterial({depthTest:false,toneMapped:false}));ml.renderOrder=9;ml.frustumCulled=false;
 const dots=new T.Points(new T.BufferGeometry(),new T.PointsMaterial({size:9,sizeAttenuation:false,depthTest:false,toneMapped:false}));dots.renderOrder=9;dots.frustumCulled=false;S.add(ml,dots);
 function mark(p){if(mpts.length===2)mpts=[];mpts.push(p.clone());showM();hint(mpts.length===1?'끝점을 누르세요.':'다른 곳을 누르면 새로 잽니다.')}
 function showM(){for(const o of[ml,dots]){o.geometry.dispose();o.geometry=new T.BufferGeometry().setFromPoints(mpts);o.visible=mpts.length>0;o.material.color.copy(C.red)}draw()}
 $('measure').onclick=()=>{measuring=!measuring;mpts=[];$('measure').setAttribute('aria-pressed',measuring);if(measuring)pick(null);showM();hint(measuring?'시작점을 누르세요. 바닥, 벽, 집기 어디든 됩니다.':'')};
-addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const k=e.key.toLowerCase();
+addEventListener('keydown',e=>{if($('dlg').open||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;const k=e.key.toLowerCase();
   if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();e.shiftKey?jump(future,past):jump(past,future);return}
   if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();jump(future,past);return}
   if(e.ctrlKey||e.metaKey||e.altKey)return;
@@ -321,6 +342,76 @@ addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)
   const i=get(sel);if(!i)return;const m={arrowleft:[-1,0],arrowright:[1,0],arrowup:[0,1],arrowdown:[0,-1]}[k],s=e.shiftKey||i.on?.01:.05;
   if(m){e.preventDefault();edit(()=>{i.x+=m[0]*s;i.y+=m[1]*s})}
   else if(k==='r')turn(e.shiftKey?-15:15);else if(k==='delete'||k==='backspace'){e.preventDefault();del()}});
+
+// ---------- 포스터·화면 파일 ----------
+// 키는 GLB 재질 이름. 값: [이름, 저장 키]. 저장은 db의 files/<키>, 실제 파일은 assets.
+const SLOT={Material_6:['포스터 1','poster1'],Material_7:['포스터 2','poster2'],Material_8:['포스터 3','poster3'],Material_9:['포스터 4 (왼쪽 벽)','poster4'],
+  Screen_screen_intro_video:['모니터 (소개 영상)','monitor1'],Screen_screen_pc_demo:['모니터 (PC 시연)','monitor2'],Touch_ScreenMat:['65인치 터치스크린','touch'],
+  Screen:['스마트폰 화면','phone'],Gear_ATAK_Screen:['마네킹 단말 화면','atak'],QR_Card_1:['QR 안내판 1','qr1'],QR_Card_2:['QR 안내판 2','qr2']};
+const slots={},posters=[],still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let files={},adb=null,assets=null,dls=null,cur=null;
+const tex=m=>m.emissiveMap||m.map;
+function collect(root){root.traverse(o=>{const m=o.isMesh&&o.material;if(!m||!SLOT[m.name])return;o.userData.slot=m.name;if(/^Material_/.test(m.name))posters.push(o);
+  const s=slots[m.name]??={mats:new Set(),orig:tex(m),shown:'',vid:null};s.mats.add(m)})}
+const blobs={};
+const load=f=>blobs[f.id]??=fetch('/_blob/'+f.id).then(r=>{if(!r.ok)throw Error(r.status);return r.blob()}).then(b=>({blob:b,url:URL.createObjectURL(new Blob([b],{type:f.type}))})).catch(e=>{delete blobs[f.id];throw e});
+let pdfP;const pdfjs=()=>pdfP??=(async()=>{const B='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';const L=await import(B+'pdf.min.mjs');globalThis.pdfjsWorker=await import(B+'pdf.worker.min.mjs');return L})().catch(e=>{pdfP=null;throw e});
+async function pdfDoc(f){const[{blob},L]=await Promise.all([load(f),pdfjs()]);return L.getDocument({data:await blob.arrayBuffer(),isEvalSupported:false}).promise}
+async function pdfPage(doc,n,w){const p=await doc.getPage(n),v=p.getViewport({scale:w/p.getViewport({scale:1}).width}),c=el('canvas',{width:v.width,height:v.height});await p.render({canvasContext:c.getContext('2d'),viewport:v}).promise;return c}
+const img=u=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=no;i.src=u});
+function wear(s,t){for(const m of s.mats){if(m.emissiveMap)m.emissiveMap=t;else m.map=t;m.needsUpdate=true}draw()}
+async function dress(k){const s=slots[k],f=files[SLOT[k][1]],want=f?.id||'';if(!s||s.shown===want)return;s.shown=want;
+  if(s.vid){s.vid.pause();s.vid=null}
+  try{if(!want){wear(s,s.orig);return}
+    let t;const u=await load(f);
+    if(f.type.startsWith('video/')){const v=el('video',{muted:true,loop:true,playsInline:true,src:u.url});
+      await new Promise((ok,no)=>{v.onloadeddata=ok;v.onerror=no;v.load()});if(s.shown!==want)return;
+      t=new T.VideoTexture(v);s.vid=v;
+      if(!still)v.play().catch(()=>{});
+      const tick=()=>{if(s.vid!==v)return;draw();v.requestVideoFrameCallback?v.requestVideoFrameCallback(tick):setTimeout(tick,66)};tick()}
+    else{const i=f.type==='application/pdf'?await pdfPage(await pdfDoc(f),1,1400):await img(u.url);if(s.shown!==want)return;
+      const iw=i.naturalWidth||i.width||1000,ih=i.naturalHeight||i.height||1000,o=s.orig.image,ar=o.width/o.height,H=Math.round(ar>1?2048/ar:2048),W=Math.round(H*ar),q=Math.min(W/iw,H/ih);
+      const c=el('canvas',{width:W,height:H}),g=c.getContext('2d');g.fillStyle=[...s.mats][0].emissiveMap?'#000':'#fff';g.fillRect(0,0,W,H);g.drawImage(i,(W-iw*q)/2,(H-ih*q)/2,iw*q,ih*q);t=new T.CanvasTexture(c)}
+    t.flipY=false;t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.channel=s.orig.channel;wear(s,t)
+  }catch(e){console.warn('slot',k,e);s.shown='!'+want;wear(s,s.orig)}}
+function slotList(){$('slots').replaceChildren(...Object.entries(SLOT).map(([k,[n,id]])=>{const f=files[id],b=el('button',{type:'button',onclick:()=>openSlot(k)},n);
+  b.append(el('em',{style:'color:var(--sub);overflow:hidden;text-overflow:ellipsis',textContent:f?(f.link?'링크':String(f.name)):'기본 이미지'}));return el('li',{},b)}))}
+function setFiles(d){files=d;slotList();if(ready)Object.keys(slots).forEach(dress);if(cur&&$('dlg').open)fill()}
+function tryOpen(){const s=view!=='plan'&&hitSlot();if(s)openSlot(s)}
+function openSlot(k){cur=k;$('msg').textContent='';if(!$('dlg').open)$('dlg').showModal();fill()}
+let run=0,shownKey='';
+const copy=i=>{const c=el('canvas',{width:i.naturalWidth||i.width,height:i.naturalHeight||i.height});c.getContext('2d').drawImage(i,0,0);return c};
+async function fill(){const k=cur,f=files[SLOT[k][1]],B=$('body'),key=k+'|'+(f?.id||f?.link||'');
+  $('edit').hidden=!adb||!assets;$('un').hidden=!f;$('up').textContent=f?'다른 파일로 바꾸기':'파일 연결';$('dsave').hidden=!dls||!f?.id;
+  $('dt').replaceChildren(SLOT[k][0],el('small',{textContent:f?(f.link||String(f.name)):'연결된 파일 없음. 지금 배치도에 붙어 있는 기본 이미지입니다.'}));
+  if(shownKey===key)return;shownKey=key;const me=++run;
+  if(!f){const i=slots[k]?.orig.image;B.replaceChildren(i?copy(i):el('p',{textContent:'모델을 불러오는 중입니다.'}));return}
+  if(f.link){B.replaceChildren(/^https:\/\//.test(f.link)?el('p',{},el('a',{className:'b',href:f.link,target:'_blank',rel:'noopener',textContent:'링크 열기'})):el('p',{textContent:'열 수 없는 링크입니다.'}));return}
+  B.replaceChildren(el('p',{textContent:'파일을 여는 중입니다.'}));
+  try{if(f.type==='application/pdf'){const d=await pdfDoc(f);if(me!==run)return;B.replaceChildren();
+      for(let n=1;n<=d.numPages;n++){const c=await pdfPage(d,n,Math.min(1800,B.clientWidth*Math.min(devicePixelRatio,2)));if(me!==run)return;B.append(c)}}
+    else{const u=await load(f);if(me!==run)return;B.replaceChildren(f.type.startsWith('video/')?el('video',{src:u.url,controls:true,autoplay:true,playsInline:true}):el('img',{src:u.url,alt:String(f.name)}))}
+  }catch(e){console.warn(e);if(me===run){shownKey='';B.replaceChildren(el('p',{textContent:'파일을 열지 못했습니다. 파일이 삭제됐거나 볼 권한이 없을 수 있습니다.'}))}}}
+$('dx').onclick=()=>$('dlg').close();$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
+$('dlg').onclose=()=>{if($('dlg').open)return;run++;shownKey='';$('body').replaceChildren();cur=null};
+$('dsave').onclick=async()=>{const f=files[SLOT[cur][1]];try{await dls.save({filename:String(f.name),data:(await load(f)).blob})}catch{$('msg').textContent='내려받지 않았습니다.'}};
+const tell=t=>$('msg').textContent=t;
+async function link(k,doc){const id=SLOT[k][1],old=files[id]?.id;if(doc)await adb.doc('files/'+id).set({...doc,at:Date.now()});else await adb.doc('files/'+id).delete();
+  if(old&&old!==doc?.id)assets.delete(old).catch(()=>{})}
+$('up').onclick=()=>$('file').click();
+$('file').onchange=async()=>{const f=$('file').files[0],k=cur;$('file').value='';if(!f||!k)return;
+  if(f.size>32*2**20){tell(`파일이 ${(f.size/2**20).toFixed(0)} MB입니다. 32 MB까지 올릴 수 있으니 용량을 줄이거나 링크로 연결해 주세요.`);return}
+  tell('올리는 중입니다.');$('up').disabled=true;
+  try{const a=await assets.upload(f);await link(k,{id:a.id,name:f.name.slice(0,120),type:a.contentType});tell('연결했습니다. 배치도에도 바로 표시됩니다.')}
+  catch(e){tell('올리지 못했습니다. '+(e?.message||''))}$('up').disabled=false};
+$('lf').onsubmit=async e=>{e.preventDefault();const u=$('lk').value.trim();if(!/^https:\/\/\S+$/.test(u)){tell('https://로 시작하는 주소를 넣어 주세요.');return}
+  try{await link(cur,{link:u});$('lk').value='';tell('링크를 연결했습니다.')}catch{tell('연결하지 못했습니다.')}};
+let armU=0;$('un').onclick=async()=>{if(!armU){armU=1;$('un').textContent='파일 삭제하고 해제';setTimeout(()=>{armU=0;$('un').textContent='연결 해제'},3000);return}
+  try{await link(cur,null);tell('연결을 해제했습니다.')}catch{tell('해제하지 못했습니다.')}};
+slotList();
+(async()=>{const c=window.claude;if(!c?.use)return;const get=n=>c.use(n).catch(()=>null);
+  get('downloads').then(d=>{dls=d;if(cur)fill()});get('assets').then(a=>{assets=a;if(cur)fill()});
+  const d=await get('db');if(!d)return;adb=d;d.collection('files').onSnapshot(s=>setFiles(Object.fromEntries(s.docs.map(x=>[x.id,x.data()]))),()=>{})})();
 
 // ---------- 저장 / 내보내기 ----------
 let db=null,rows=[];const LS='pixoneer-booth-saved-v1',say=t=>$('out').textContent=t;
@@ -390,10 +481,11 @@ matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);new M
   const pr=new GLTFLoader().parseAsync(buf,'');self.createImageBitmap=cib;const g=await pr;
   g.scene.updateMatrixWorld(true);
   g.scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;const m=o.material;if(m.map)m.map.anisotropy=8;if(m.emissiveMap){m.color.set(0);m.map=null;m.emissiveIntensity=.95;m.roughness=.4}if(m.transparent)o.castShadow=false}});
+  collect(g.scene);
   for(const o of[...g.scene.children]){const k=o.name;if(k.startsWith('B_')){booth[k]=o;S.add(o)}else src[k]=o}
   await document.fonts?.load('600 84px "Pretendard Variable"','정면 통로').catch(()=>{});
   text('뒷벽 3 m',1.5,3.2);text('깊이 3 m',3.25,1.7,Math.PI/2);text('정면(통로)',1.4,-1.75);
-  for(const k in booth)booth[k].traverse(o=>{if(o.isMesh&&k!=="B_floor"&&k!=="B_back")o.castShadow=false});ready=true;theme();size();setView('iso');panel();L.remove();window.__booth={get items(){return items},P,Oc,world,get,nodes,setView,pick}
+  for(const k in booth)booth[k].traverse(o=>{if(o.isMesh&&k!=="B_floor"&&k!=="B_back")o.castShadow=false});ready=true;theme();size();setView('iso');panel();Object.keys(slots).forEach(dress);L.remove();window.__booth={get items(){return items},P,Oc,world,get,nodes,setView,pick}
 }catch(e){console.error(e);L.textContent='모델을 불러오지 못했습니다. 새로고침해 주세요.'}})();
 </script>
 </body>
