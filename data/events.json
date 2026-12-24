@@ -1223,13 +1223,13 @@
     "country": "대한민국",
     "type": "전시회",
     "field": "국방",
-    "start_date": "2027-06-08",
-    "end_date": "2027-06-10",
+    "start_date": "2027-06-01",
+    "end_date": "2027-06-03",
     "venue": "대전컨벤션센터(DCC)",
     "time": null,
     "status": "일정 공개",
     "source": "https://www.inlex.co.kr/",
-    "notes": "2026-12-22 확인 · 이전 개최 2025-06-18~20, 2026-06-09~11"
+    "notes": "공식 홈페이지 일정 반영 · 이전 개최 2025-06-18~20, 2026-06-09~11"
   },
   {
     "name": "K-ICT WEEK IN BUSAN (KIWI)",
