@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>1분 통합상황실</title>
+<meta name="claude:search" content="충무사태를 가정해 민·관·군·경과 드론을 지도에서 지휘하는 1분짜리 통합상황조치 체험 게임. 채팅으로 공유된 위치를 눌러 상황을 접수하고, 드론으로 확인한 뒤 알맞은 기관을 보낸다. 시작 전에 게임 방법과 가용요소 설명을 볼 수 있다. 밝은 도시 지도와 국방색 패널로 된 전시회용 가상 훈련 시뮬레이션.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--ol:#2f3a2b;--ol2:#43513d;--ink:#17201a;--sub:#566054;--line:#d5dacf;--pan:#fff;--red:#cf2e1c;--amb:#f0a018;--blue:#1559b8;--ok:#3f7042}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--ol);color:var(--ink);font:16px/1.5 "IBM Plex Sans KR","Noto Sans KR","Apple SD Gothic Neo",sans-serif;overflow-x:clip;word-break:keep-all;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:0;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+h1,h2,p{margin:0}[hidden]{display:none!important}
+#app{height:100%;min-height:560px;display:grid;grid-template:auto minmax(0,1fr) auto/350px minmax(0,1fr);grid-template-areas:"top top" "side map" "dock dock"}
+@media(max-width:900px){#app{height:auto;min-height:100%;grid-template:auto auto 1fr auto/minmax(0,1fr);grid-template-areas:"top" "map" "side" "dock"}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><div id="app">
+
+<style>
+header{grid-area:top;background:var(--ol);color:#fff;display:flex;align-items:center;gap:8px 26px;padding:10px 18px;flex-wrap:wrap}
+header h1{font-size:20px;font-weight:700;margin-right:auto}
+header .n{display:flex;align-items:baseline;gap:8px;font-size:14px;color:#d3dacd}
+header .n b{font-size:22px;color:#fff;font-weight:600;font-variant-numeric:tabular-nums}
+header button{background:var(--ol2);color:#fff;min-height:44px;padding:0 14px;border-radius:6px;font-size:14px}
+header .bt{display:flex;gap:8px}
+.stg{display:inline-block;background:#fdeac4;color:#5c3a00;font-size:14px;font-weight:600;padding:2px 10px;border-radius:4px;margin-left:8px;vertical-align:2px}
+#clk.hot{color:#ffc24a}
+@media(max-width:900px){header h1{width:100%}header .bt{margin-left:auto}header{gap:6px 18px}}
+</style>
+<header><h1>1분 통합상황실 <span class="stg">충무 3종 사태 가정 · 가상 훈련</span></h1>
+<div class="n">남은 시간 <b id="clk">1:00</b></div><div class="n">관측률 <b id="cov">0%</b></div><div class="n">점수 <b id="sco">0</b></div>
+<div class="bt"><button id="snd" aria-pressed="false">소리 켜기</button><button id="full">전체 화면</button><button id="home">처음으로</button></div></header>
+
+<style>
+#map{grid-area:map;position:relative;overflow:hidden;background:#e6e8df}
+#svg{width:100%;height:100%;display:block;overflow:visible;user-select:none}
+@media(max-width:900px){#svg{height:auto;aspect-ratio:1200/750}#map{min-height:0}}
+#svg text{font-family:inherit;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round;font-weight:600;font-size:16px;fill:var(--ink)}
+#svg .area{font-size:15px;font-weight:600;fill:#3f4a3b;stroke-width:4px}
+.ev{cursor:pointer;outline:0}.ev:focus-visible .hit{stroke:var(--blue);stroke-width:3}
+.pulse{animation:pu 1.4s ease-out infinite;transform-origin:0 0}@keyframes pu{from{transform:scale(.6);opacity:.55}to{transform:scale(1.9);opacity:0}}
+#toast{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ol);color:#fff;padding:10px 18px;border-radius:8px;font-size:16px;width:max-content;max-width:calc(100% - 32px);text-align:center;pointer-events:none}
+#card{position:absolute;top:16px;width:336px;max-height:calc(100% - 32px);overflow:auto;background:var(--pan);border-radius:12px;padding:16px;box-shadow:0 6px 24px #17201a40;z-index:3}
+#card.l{left:16px}#card.r{right:16px}
+#card h2{font-size:21px;line-height:1.25;font-weight:700}
+#card .hd{display:flex;justify-content:space-between;align-items:start;gap:8px}
+#card .x{background:#eef0ea;border-radius:6px;min-width:44px;height:44px;font-size:14px;flex:none}
+.tag{display:inline-block;font-size:14px;font-weight:600;border-radius:4px;padding:1px 8px;margin-bottom:4px}
+.est .tag{background:#fdeac4;color:#6e4500}.conf .tag{background:#fbdcd7;color:#8c1a0c}.done .tag{background:#dcebdc;color:#23502a}.lost .tag{background:#e4e5e1;color:#444c42}
+#card p{margin:8px 0;font-size:16px}#card p.q{color:var(--sub)}
+#card .op{display:grid;gap:8px;margin-top:12px}
+#card .op button{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:52px;padding:4px 14px;line-height:1.3;border-radius:8px;background:var(--blue);color:#fff;font-weight:600;text-align:left}
+#card .op button>small{white-space:nowrap}#card .op button small{font-size:14px;font-weight:400}
+#card .op button[aria-disabled=true]{background:#eceee8;color:#5b6557;cursor:default}
+#card .op .hint{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px #aab3a4;min-height:46px;font-weight:500}
+#card .tip{background:#eef3ea;border-radius:8px;padding:10px 12px}
+@media(max-width:900px){#card,#card.l,#card.r{position:fixed;left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:62%}}
+@media(min-width:560px) and (max-width:900px){#card .op{grid-template-columns:1fr 1fr}}
+</style>
+<main id="map"><svg id="svg" viewBox="0 0 1200 750" aria-label="가상 도시 상황도">
+<defs><pattern id="hx" width="13" height="13" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="13" height="13" fill="#4d574a" fill-opacity=".34"/><rect width="4.5" height="13" fill="#2f3a2b" fill-opacity=".5"/></pattern>
+<mask id="fm" maskUnits="userSpaceOnUse" x="-700" y="-700" width="2600" height="2200"><rect x="-700" y="-700" width="2600" height="2200" fill="#fff"/><g id="holes"></g></mask></defs>
+<g id="base"></g><g id="fog" mask="url(#fm)" pointer-events="none"></g><g id="lab" pointer-events="none"></g><g id="shut" pointer-events="none"></g><g id="trail" fill="none" pointer-events="none"></g><g id="evs"></g><g id="uns" pointer-events="none"></g></svg>
+<div id="toast" aria-live="polite" hidden></div><section id="card" aria-label="대응 선택" hidden></section></main>
+
+<style>
+#side{grid-area:side;background:#e9ece3;display:flex;flex-direction:column;overflow:hidden}
+#side h2{font-size:16px;font-weight:600;padding:10px 14px;background:#fff;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:52px}
+#new{background:var(--red);color:#fff;font-size:14px;font-weight:600;border-radius:6px;padding:0 12px;min-height:36px}
+#q{flex:1;overflow:auto;padding:10px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:88%;align-self:flex-start;flex:none}.m.me{align-self:flex-end}
+.m small{display:block;font-size:13px;color:var(--sub);margin:0 2px 2px}
+.m>p{background:#fff;border-radius:3px 12px 12px 12px;padding:7px 11px;font-size:15px;line-height:1.4}
+.m.me>p{background:#cfe0c4;border-radius:12px 3px 12px 12px}
+.m canvas{display:block;width:100%;border-radius:8px;margin-top:5px}
+.loc{display:block;width:264px;max-width:100%;margin-top:5px;padding:0;background:#fff;border-radius:10px;overflow:hidden;text-align:left;box-shadow:inset 0 0 0 1px var(--line)}
+.loc .mm{height:92px;position:relative;background-size:960px 600px;background-color:#dfe3d6}
+.loc .mm::after{content:"";position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px;border-radius:50%;background:var(--red);border:4px solid #fff;box-shadow:0 1px 4px #0007}
+.loc span{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 11px;font-size:15px;font-weight:600;min-height:44px}
+.loc.unk span{background:var(--blue);color:#fff}.loc.unk{animation:nu 1.2s ease-in-out infinite alternate}@keyframes nu{to{box-shadow:0 0 0 4px #1559b866}}
+.loc em{font-style:normal;font-size:13px;font-weight:600;border-radius:4px;padding:1px 7px;flex:none}
+.loc.unk em{background:#fff;color:var(--blue)}.loc.est em{background:#fdeac4;color:#6e4500}.loc.conf em{background:#fbdcd7;color:#8c1a0c}.loc.done em{background:#dcebdc;color:#23502a}.loc.lost em{background:#e4e5e1;color:#444c42}
+.loc.done .mm,.loc.lost .mm{display:none}.loc.flash{outline:4px solid var(--amb)}
+#feed{background:#10160f;color:#fff;padding:10px}
+#feed div{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px}
+#feed canvas{width:100%;aspect-ratio:16/9;display:block;border-radius:4px;background:#222}
+@media(max-width:900px){#side{display:grid;grid-template:auto 330px/minmax(0,1fr) minmax(0,1fr)}#side h2{grid-column:1}#q{grid-column:1;min-height:0}#feed{grid-column:2;grid-row:1/3}}
+@media(max-width:560px){#side{grid-template:auto 330px auto/minmax(0,1fr)}#feed{grid-column:1;grid-row:3}}
+</style>
+<aside id="side"><h2>상황 공유방 <button id="new" hidden></button></h2><div id="q" aria-live="polite"></div><div id="feed"><div><b>드론 영상</b><span id="fst">대기</span></div><canvas id="cv" width="480" height="270" role="img" aria-label="드론이 보내는 모의 영상"></canvas></div></aside>
+
+<style>
+#dock{grid-area:dock;background:var(--ol);color:#fff;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:10px 14px}
+#dock div{background:var(--ol2);border-radius:8px;padding:8px 12px;display:flex;gap:10px;align-items:center}
+#dock svg{width:38px;height:38px;flex:none}#dock b{display:block;font-weight:600;line-height:1.25}#dock span{font-size:14px;color:#dbe1d5}
+#dock .off{background:#384533}#dock .off svg{opacity:.45}
+@media(max-width:900px){#dock{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){#dock svg{display:none}#dock{padding:8px;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}#dock div{padding:7px 8px}#dock span{font-size:13px;display:block;line-height:1.3}#dock b{font-size:14px}}
+@media(max-width:480px){#dock{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+<footer id="dock"></footer>
+
+<style>
+#intro{position:absolute;inset:0;display:flex;align-items:center;padding:clamp(16px,4vw,56px);background:linear-gradient(90deg,#2f3a2bf2 0 42%,#2f3a2b00 82%);color:#fff;z-index:4}
+#intro>div{max-width:480px}
+#intro h2{font-size:clamp(30px,4.4vw,52px);line-height:1.12;font-weight:700;text-wrap:balance}
+#intro p{font-size:17px;margin:14px 0 22px;color:#eef1ea}
+#go,#again{background:var(--amb);color:#1c1503;font-weight:700;font-size:20px;min-height:60px;padding:0 34px;border-radius:10px}
+#intro small{display:block;margin-top:16px;font-size:14px;color:#d3dacd}
+#res{grid-area:side;background:#fff;padding:20px;overflow:auto}
+#res h2{font-size:30px;line-height:1.15;font-weight:700}
+#res .big{font-size:60px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+#res h3{font-size:16px;font-weight:600;margin:20px 0 6px}
+#res dl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 0}#res dt{font-size:14px;color:var(--sub)}#res dd{margin:0;font-size:22px;font-weight:600}
+.tl{display:grid;grid-template-columns:112px minmax(0,1fr) 62px;gap:8px;align-items:center;font-size:14px;padding:3px 0}
+.tl div{height:12px;background:#eceee8;border-radius:3px;position:relative}.tl i{position:absolute;top:0;bottom:0;background:var(--amb)}.tl i+i{background:var(--blue)}.tl span:last-child{text-align:right}
+#res .key{font-size:14px;color:var(--sub)}#res .key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin:0 5px 0 0;vertical-align:-1px}
+#res ol{margin:0;padding-left:24px}#res li{font-variant-numeric:tabular-nums}#res li.me{font-weight:700}
+#res ul{margin:0;padding-left:20px}#again{margin-top:20px;width:100%}
+.isres #side,.isres #dock{display:none}
+@media(min-width:901px){#app.isres{grid-template-columns:minmax(0,1fr) 440px;grid-template-areas:"top top" "map side" "dock dock"}}
+@media(max-width:900px){#intro{position:absolute;background:#2f3a2be0;padding:16px}#intro p{font-size:16px;margin:8px 0 12px}#intro small{margin-top:8px}.isintro #map{min-height:430px;display:flex;align-items:center}}
+</style>
+<section id="res" hidden></section>
+<style>
+#app.isbrief{display:block;height:auto}.isbrief #map,.isbrief #side,.isbrief #dock,.isbrief .n{display:none}
+#brief{background:#fff;padding:clamp(18px,2.4vw,34px) max(16px,3.2vw) 0;min-height:calc(100vh - 64px);display:flex;flex-direction:column}
+#brief h2{font-size:clamp(28px,3vw,40px);line-height:1.12;font-weight:700}
+#brief>p{font-size:17px;margin:8px 0 18px;max-width:46em;color:var(--sub)}
+#brief h3{font-size:19px;font-weight:700;margin:22px 0 10px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0;padding:0;list-style:none}
+.steps li{background:#eef1e8;border-radius:10px;padding:14px}.steps b{display:block;font-size:18px}.steps svg{height:58px;display:block;margin-bottom:8px}
+.els{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.els div{border-radius:10px;padding:14px;color:#fff}.els svg{width:62px;height:46px;display:block;margin-bottom:6px}.els b{font-size:19px;display:block;line-height:1.25}
+.els p{font-size:15px;line-height:1.4;margin-top:6px}.els p+p{padding-top:6px;border-top:1px solid #ffffff55}
+.two{display:grid;grid-template-columns:3fr 2fr;gap:10px 34px}
+.sym{display:flex;flex-wrap:wrap;gap:10px 20px;font-size:15px}.sym span{display:flex;align-items:center;gap:7px}.sym svg{width:36px;height:36px}
+.pts{font-size:15px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 22px}.pts span{display:flex;justify-content:space-between;gap:8px}
+#brief footer{position:sticky;bottom:0;background:#fff;display:flex;flex-wrap:wrap;gap:10px;padding:16px 0;margin-top:auto}
+#brief footer button{min-height:58px;border-radius:10px;padding:0 26px;font-weight:700;font-size:18px;background:#eef1e8}
+#brief footer button:first-child{background:var(--amb)}
+#intro .alt{background:none;color:#fff;text-decoration:underline;text-underline-offset:4px;min-height:60px;padding:0 18px;font-size:17px}
+@media(min-width:1001px){#brief{position:relative;padding-bottom:24px}#brief>p{margin-bottom:14px}#brief h3{margin:16px 0 8px}#brief footer{position:absolute;top:clamp(18px,2.4vw,34px);right:max(16px,3.2vw);bottom:auto;padding:0;margin:0}.steps li{padding:12px 14px}.steps svg{height:48px;margin-bottom:6px}}
+@media(max-width:1000px){.els{grid-template-columns:repeat(2,minmax(0,1fr))}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.els{grid-template-columns:minmax(0,1fr)}#brief footer button{width:100%;min-height:50px}}
+</style>
+<section id="brief" hidden></section>
+</div>
+<script>
+/* ===== 1. 시나리오 데이터: 민간 버전 등은 이 객체와 TYPE만 교체 ===== */
+const PACE=.5;                         /* 진행 속도. 1이면 이전 버전, 작을수록 느리고 쉬움 */
+const GAME_X=60;                       /* 게임 내부 1초 = 실제 60초 */
+const MPP=5000/1200;                   /* 지도 1px = 약 4.2m (가로 5km) */
+const kmh=v=>v/3.6*GAME_X/MPP;
+const SCENARIO={
+ /* length 와 t 는 내부 시간. 화면에 보이는 시간은 이 값 / PACE */
+ modes:{basic:{length:30,label:'1분 기본'},full:{length:60,label:'2분 전체'}},
+ text:{unk:'미접수',est:'추정',conf:'확인',done:'조치 완료',lost:'조치 지연',falseAlarm:'오인 신고'},
+ bases:[['통합상황실',590,465],['경찰서',570,295],['민방위대',340,450],['소방서',830,445],['군부대',1090,470]],
+ units:[
+  {id:'d1',type:'drone',name:'드론 1',x:590,y:465,v:kmh(65)},
+  {id:'d2',type:'drone',name:'드론 2',x:642,y:470,v:kmh(65)},
+  {id:'c',type:'civil',name:'민방위대',x:340,y:450,v:kmh(40)},
+  {id:'g',type:'gov',name:'소방·구급',x:830,y:445,v:kmh(40)},
+  {id:'a',type:'army',name:'군 대응반',x:1090,y:470,v:kmh(40)},
+  {id:'p',type:'police',name:'경찰',x:570,y:295,v:kmh(40)}],
+ fog:[['산림 관측 사각',975,72,'M745 60C820 5 1130 0 1200 60C1240 130 1225 235 1130 262C1010 285 850 262 775 235C715 200 700 100 745 60Z'],
+      ['강변 관측 사각',190,738,'M30 612C130 580 290 596 385 602C500 598 520 660 470 725C360 770 120 775 30 745C-20 710 -15 640 30 612Z'],
+      ['고층 건물 사각',462,330,'M385 318C440 300 530 312 545 335C560 380 550 430 530 438C480 450 400 445 382 430C365 400 365 340 385 318Z']],
+ events:[
+  {t:0,x:700,y:283,st:'conf',title:'변전소 화재',from:'변전소 당직자',basic:{},call:'변전소에서 폭발음이 나고 불길이 보입니다. 주변이 정전됐습니다.',truth:'변압기 화재, 부상자 1명',need:['gov'],lim:24,guide:'불이 났고 다친 사람이 있습니다. 알맞은 기관을 보내면 시간이 흐릅니다.'},
+  {t:5,x:940,y:170,tx:985,ty:195,title:'미상 인원',from:'등산객 제보',basic:{t:4},call:'산길에서 낯선 사람 여럿이 짐을 메고 내려오는 걸 봤어요.',truth:'신원 미상 인원 3명이 이동 중',need:['army'],lim:24,scene:'intr',say:'빗금은 관측 사각입니다. 드론으로 먼저 확인해 보세요.'},
+  {t:13,x:470,y:375,tx:445,ty:398,title:'의심 물체',from:'지하상가 관리소',call:'지하상가 입구에 주인 없는 상자가 있습니다.',truth:'방치된 상자 1개, 접근 통제 필요',need:['police'],lim:22,scene:'obj'},
+  {t:20,x:343,y:508,st:'conf',title:'1교 파손',from:'도로 CCTV 관제',basic:{t:8},call:'다리 상판이 내려앉아 차가 지나갈 수 없습니다.',truth:'1교 통행 불가, 차량 우회 유도 필요',need:['police'],lim:26,shut:'b1',say:'1교가 끊겼습니다. 내비게이션이 우회 경로를 다시 찾습니다.'},
+  {t:26,x:215,y:200,title:'연속 폭발음',from:'주민 제보',call:'펑 하는 소리가 여러 번 났어요. 포격 아닌가요?',truth:'건물 철거 공사 소음, 피해 없음',need:[],lim:20,scene:'site'},
+  {t:32,x:205,y:655,tx:165,ty:690,title:'주민 고립',from:'강변마을 이장',basic:{t:11,st:'conf',x:440,y:675},call:'강 건너 마을인데 대피하라는 말만 듣고 길을 못 찾고 있어요.',truth:'주민 30여 명, 대피소 안내 필요',need:['civil'],lim:26,scene:'resid'},
+  {t:39,x:1015,y:372,st:'conf',title:'대피소 혼잡',from:'대피소 담당 공무원',call:'대피소에 사람이 몰렸고 쓰러진 분이 있습니다.',truth:'인파 밀집, 응급환자 1명',need:['civil','gov'],lim:20}],
+ closures:{b1:{name:'1교',edge:[11,16],x:345,y:560,box:[315,532,375,592]}}
+};
+const TYPE={drone:['드론으로 확인','현장 영상을 먼저 봅니다'],civil:['민 · 민방위대','대피 안내와 구호'],gov:['관 · 소방·구급','화재 진압과 환자 이송'],army:['군 · 대응반','미상 인원 수색과 경계'],police:['경 · 경찰','출입과 교통 통제']};
+const NAME={civil:'민방위대',gov:'소방·구급',army:'군 대응반',police:'경찰'};
+const MARK={civil:['민','#f2c230','#2b2100'],gov:['관','#d9561a','#fff'],army:['군','#4d6230','#fff'],police:['경','#2c49a6','#fff']};
+const PTS={solve:100,speed:100,seen:40,falseSeen:90,spot:60,wrong:-30,wasted:-20,lost:-50,hint:-20};
+
+/* ===== 내비게이션 연동 =====
+   provider 'local' : 내장 도로망으로 계산 (지금 상태, 네트워크 불필요)
+   provider 'ors'   : openrouteservice 호환 서버로 요청
+   url 은 API 키를 붙여 주는 자체 서버 주소. 키를 이 파일에 넣지 말 것.
+     자체 서버 → https://api.heigit.org/openrouteservice/v2/directions/{profile}/geojson
+   geo 는 지도 네 변의 실제 좌표. 아래 값은 자리표시자이므로 실제 배경지도로 바꿀 때 함께 교체 */
+const NAV={provider:'local',url:'/api/nav',profile:'driving-car',timeout:1500,cache:new Map,calls:0,geo:{west:0,east:.0449,north:.0281,south:0}};
+NAV.ll=([x,y])=>[+(NAV.geo.west+x/1200*(NAV.geo.east-NAV.geo.west)).toFixed(6),+(NAV.geo.north-y/750*(NAV.geo.north-NAV.geo.south)).toFixed(6)];
+NAV.px=([a,b])=>[(a-NAV.geo.west)/(NAV.geo.east-NAV.geo.west)*1200,(NAV.geo.north-b)/(NAV.geo.north-NAV.geo.south)*750];
+NAV.fetch=async(from,to,shut)=>{
+ const body={coordinates:[NAV.ll(from),NAV.ll(to)]};
+ if(shut.length)body.options={avoid_polygons:{type:'MultiPolygon',coordinates:shut.map(({box:[l,t,r,b]})=>[[[l,t],[r,t],[r,b],[l,b],[l,t]].map(NAV.ll)])}};
+ const key=JSON.stringify(body);if(NAV.cache.has(key))return NAV.cache.get(key);
+ const c=new AbortController,k=setTimeout(()=>c.abort(),NAV.timeout);
+ try{NAV.calls++;const r=await fetch(`${NAV.url}/${NAV.profile}/geojson`,{method:'POST',headers:{'Content-Type':'application/json'},body:key,signal:c.signal});
+  if(!r.ok)throw Error('nav '+r.status);const f=(await r.json()).features[0],m=f.properties.summary;
+  const o={path:f.geometry.coordinates.map(NAV.px),m:m.distance,s:m.duration};NAV.cache.set(key,o);return o}finally{clearTimeout(k)}};
+{
+const $=i=>document.getElementById(i),S=SCENARIO,D=(a,b,c,d)=>Math.hypot(a-c,b-d);
+const hyp=(a,b)=>D(a[0],a[1],b[0],b[1]);
+/* ===== 2. 지도 ===== */
+const NX=[[120,130],[330,105],[560,120],[800,95],[1080,120],[90,300],[320,280],[570,295],[810,270],[1100,290],[110,470],[340,450],[590,465],[830,445],[1090,470],[100,680],[350,665],[600,680],[850,655],[1100,670]];
+const N=(c,r)=>{const C=Math.max(0,Math.min(4,c)),R=Math.max(0,Math.min(3,r)),p=NX[R*5+C];return[p[0]+(c-C)*240,p[1]+(r-R)*180]};
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const poly=(p,f,x='')=>`<path d="M${p.map(q=>q.map(v=>v.toFixed(1))).join('L')}Z" fill="${f}" ${x}/>`;
+{let h='<rect x="-700" y="-700" width="2600" height="2200" fill="#dfe3d6"/>',sh='',bd='',tr='',rd='',rl='';
+ const tree=(x,y,r)=>{tr+=`<circle cx="${x+r*.35}" cy="${y+r*.4}" r="${r}" fill="#5f7a55" opacity=".45"/><circle cx="${x}" cy="${y}" r="${r}" fill="${['#8fae7e','#7f9f70','#9cb98b'][rnd()*3|0]}"/>`};
+ for(let r=-2;r<5;r++)for(let c=-2;c<6;c++){
+  const a=N(c,r),b=N(c+1,r),d=N(c,r+1),e=N(c+1,r+1),B=(u,v)=>[0,1].map(i=>(a[i]*(1-u)+b[i]*u)*(1-v)+(d[i]*(1-u)+e[i]*u)*v);
+  const forest=r<=0&&c>=3,park=(r==1&&c==2)||(r==3&&c>=3);
+  if(forest||park){h+=poly([B(0,0),B(1,0),B(1,1),B(0,1)],forest?'#a9c199':'#c0d3b0');for(let i=0;i<(forest?85:16);i++){const p=B(.06+rnd()*.88,.07+rnd()*.86);tree(p[0],p[1],forest?9+rnd()*9:6+rnd()*6)}continue}
+  const tall=r==1&&c==1;
+  for(let i=0;i<5;i++)for(let j=0;j<3;j++){let v0=.09+j*.29,v1=v0+.22;if(r==2){if(j==1)continue;v0=j?.76:.08;v1=j?.92:.3}
+   if(rnd()<.1){const p=B(.12+i*.18,(v0+v1)/2);tree(p[0],p[1],10);continue}
+   const u0=.07+i*.178,u1=u0+.1+rnd()*.05;v1-=rnd()*.05;const q=[B(u0,v0),B(u1,v0),B(u1,v1),B(u0,v1)],k=tall?17:6+rnd()*5;
+   sh+=poly(q.map(p=>[p[0]+k,p[1]+k]),'#8f9a88','opacity=".5"');bd+=poly(q,['#fbfbf7','#f1efe6','#e9ebe4','#f6e9da','#e3e8ea'][rnd()*5|0],'stroke="#c6cbbf"');
+   if(rnd()<.45){const g=[B(u0+.02,v0+.05),B(u0+.05,v0+.05),B(u0+.05,v0+.11),B(u0+.02,v0+.11)];bd+=poly(g,'#cfd5cb')}}
+ }
+ const ln=(p,q,w)=>{rd+=`<path d="M${p}L${q}" stroke="#fff" stroke-width="${w}"/>`;rl+=`<path d="M${p}L${q}" stroke="#d3cfae" stroke-width="1.6" stroke-dasharray="10 9"/>`};
+ for(let r=-2;r<6;r++)for(let c=-2;c<7;c++){if(c<6)ln(N(c,r),N(c+1,r),r==1||r==2?19:14);if(r<5&&!(r==2&&c!=1&&c!=3))ln(N(c,r),N(c,r+1),c==1||c==3?19:14)}
+ const rv='M-700 590C-300 540 0 590 200 555S560 585 760 560S1100 540 1300 575S1700 560 1900 570';
+ $('base').innerHTML=h+`<path d="${rv}" fill="none" stroke="#b9cda9" stroke-width="86"/><path d="${rv}" fill="none" stroke="#8dbbd3" stroke-width="58"/><path d="${rv}" fill="none" stroke="#a6cde0" stroke-width="26"/>`+tr+sh+bd+`<g stroke-linecap="round">${rd}${rl}</g>`;
+ $('fog').innerHTML=S.fog.map(f=>`<path d="${f[3]}" fill="url(#hx)" stroke="#2f3a2b" stroke-width="2" stroke-dasharray="7 6"/>`).join('');
+ $('lab').innerHTML=S.fog.map(f=>`<text class="area" text-anchor="middle" x="${f[1]}" y="${f[2]}">${f[0]}</text>`).join('')+S.bases.map(b=>`<rect x="${b[1]-11}" y="${b[2]-11}" width="22" height="22" rx="4" fill="#2f3a2b" stroke="#fff" stroke-width="3"/><text class="area" text-anchor="middle" x="${b[1]}" y="${b[2]+(b[0]==S.bases[0][0]?42:32)}">${b[0]}</text>`).join('')}
+const mini=URL.createObjectURL(new Blob([`<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="750" viewBox="0 0 1200 750">${$('base').innerHTML}</svg>`],{type:'image/svg+xml'}));
+/* 도로 경로 */
+const adj=NX.map((_,i)=>{const c=i%5,r=i/5|0,o=[];if(c)o.push(i-1);if(c<4)o.push(i+1);if(r&&!(r==3&&c!=1&&c!=3))o.push(i-5);if(r<3&&!(r==2&&c!=1&&c!=3))o.push(i+5);return o});
+/* 점이 놓인 도로 구간의 양 끝을 함께 검토해 되돌아가는 움직임을 막는다 */
+const near=(p)=>NX.map((n,i)=>[hyp(n,p),i]).filter(q=>(q[1]>14)==(p[1]>560)).sort((a,b)=>a[0]-b[0]).slice(0,3);
+const shutEdge=(a,b)=>G.shut.some(k=>{const e=S.closures[k].edge;return e.includes(a)&&e.includes(b)});
+function route(a,b){const ds=NX.map(()=>1e9),pv=[],done=new Set;for(const[d,i]of near(a))ds[i]=d;
+ for(;;){let k=-1;ds.forEach((d,i)=>{if(!done.has(i)&&d<1e9&&(k<0||d<ds[k]))k=i});if(k<0)break;done.add(k);for(const j of adj[k]){if(shutEdge(k,j))continue;const n=ds[k]+hyp(NX[k],NX[j]);if(n<ds[j]){ds[j]=n;pv[j]=k}}}
+ let e=near(b).map(([d,i])=>[d+ds[i],i]).sort((x,y)=>x[0]-y[0])[0][1],o=[b];for(;e!=null;e=pv[e])o.unshift(NX[e]);
+ return hyp(a,b)<90&&(a[1]>560)==(b[1]>560)?[b]:o}
+/* 출동 경로: 외부 내비 응답을 기다리고, 늦거나 실패하면 내장 경로로 바로 출발 */
+function drive(u,to){u.path=plan(u,to);u.v=u.v0;u.wait=false;if(NAV.provider!='ors'||u.type=='drone'||G.mode!='play')return;
+ const me=u.job=Symbol(),g=G;u.wait=true;NAV.fetch([u.x,u.y],to,G.shut.map(k=>S.closures[k])).then(o=>{if(g!=G||u.job!=me)return;u.path=o.path.map(p=>[...p]);u.path.push(to);u.v=Math.max(60,len(u,u.path)/Math.max(1,o.s/GAME_X))},()=>{}).then(()=>{if(u.job==me){u.wait=false;dirty=true}})}
+const plan=(u,to)=>u.type=='drone'?[to]:route([u.x,u.y],to);
+const len=(u,p)=>p.reduce((s,q,i)=>s+hyp(i?p[i-1]:[u.x,u.y],q),0);
+/* 관측률 표본 */
+const probe=[];$('fog').querySelectorAll('path').forEach(p=>{for(let x=-20;x<1240;x+=22)for(let y=0;y<780;y+=22){const q=$('svg').createSVGPoint();q.x=x;q.y=y;if(p.isPointInFill(q))probe.push([x,y,0])}});
+/* ===== 3. 게임 ===== */
+let G,mode='basic',sel=null,hinted,dirty=true,timer,idle=0,sound=false,ac;
+const open=e=>e.st=='unk'||e.st=='est'||e.st=='conf';
+function reset(m,k){if(k)mode=k;const md=m=='intro'?'full':mode;clearTimeout(timer);$('q').innerHTML='';for(let i=0;i<S.events.length;i++)$('e-'+i).style.display='none';$('toast').hidden=true;$('holes').innerHTML='';$('shut').innerHTML='';$('shut').style.opacity=1;probe.forEach(p=>p[2]=0);sel=null;hinted=new Set;dirty=true;idle=0;
+ G={mode:m,md,len:S.modes[md].length,auto:m=='intro',tut:m=='play',t:0,score:0,shut:[],by:{},nf:0,na:1,waste:0,frames:[],
+  units:S.units.map(u=>({...u,v0:u.v,bx:u.x,by:u.y,a:0,st:u.ready?'charge':'idle',path:[],ev:null,w:0})),
+  evs:S.events.filter(e=>md=='full'||e.basic).map(e=>md=='full'?e:{...e,...e.basic}).map((e,i)=>({...e,i,no:'#'+String(i+1).padStart(2,'0'),st:'wait',st0:e.st||'est',left:e.lim,need:[...e.need],dec:null,end:null}))};
+ $('intro').hidden=m!='intro';$('brief').hidden=m!='brief';$('res').hidden=true;$('app').className=m=='intro'?'isintro':m=='brief'?'isbrief':'';scrollTo(0,0);$('card').hidden=true;tick(0)}
+const intro=document.createElement('section');intro.id='intro';intro.innerHTML='<div><h2>충무사태가 선포된다면, 누구를 보낼까요?</h2><p>채팅으로 들어온 상황을 접수하고, 드론으로 확인한 뒤 민·관·군·경을 알맞은 곳에 보내세요.</p><button id="go">시작하기</button><button id="quick" class="alt">설명 없이 바로 시작</button><small>가상의 도시와 상황이며 실제 경보가 아닙니다. 뒤에서는 자동 시연이 돌아갑니다.</small></div>';$('map').append(intro);
+function beep(f,d=.13,g=.06){if(!sound||G.mode!='play')return;try{ac=ac||new AudioContext;const o=ac.createOscillator(),v=ac.createGain();o.frequency.value=f;v.gain.setValueAtTime(g,ac.currentTime);v.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+d);o.connect(v).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function say(m,ms=2800){if(G.mode!='play')return;$('toast').textContent=m;$('toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,ms)}
+const add=n=>G.score=Math.max(0,G.score+n);
+/* 상황 공유방 */
+function chat(o){const d=document.createElement('div');d.className='m'+(o.me?' me':'');d.innerHTML=`<small>${o.from}</small><p>${o.text}</p>`;
+ if(o.ev){const e=o.ev,b=document.createElement('button');b.id='c-'+e.i;b.className='loc unk';b.dataset.e=e.i;b.innerHTML=`<div class="mm" style="background-image:url(${mini});background-position:${132-e.x*.8}px ${46-e.y*.8}px"></div><span><b></b><em></em></span>`;d.append(b)}
+ if(o.scene){const c=document.createElement('canvas');c.width=480;c.height=270;c.setAttribute('role','img');c.setAttribute('aria-label','드론 촬영 화면');const k=x;x=c.getContext('2d');box(SC[o.scene](1.2));x=k;d.append(c)}
+ const q=$('q'),wait=G.evs.some(e=>e.st=='unk'&&e!==o.ev);q.append(d);while(q.children.length>60)q.firstChild.remove();if(o.ev||!wait||G.auto)q.scrollTop=q.scrollHeight}
+function spawn(e){e.st='unk';e.at=G.t;dirty=true;beep(660);setTimeout(()=>beep(880),130);chat({from:e.from,text:e.call,ev:e})}
+function accept(e){if(e.st!='unk')return;e.st=e.st0;dirty=true;beep(520,.08);if(e.say)say(e.say,5200);if(e.shut)close(e.shut)}
+function finish(e,st){e.st=st;e.end=G.t;dirty=true;if(sel==e.i&&st!='done')sel=null}
+function reveal(e,dr,by){if(e.st!='est')return;if(e.tx){e.x=e.tx;e.y=e.ty;for(const u of G.units)if(u.ev==e.i&&u.st=='go')drive(u,[e.x,e.y])}
+ e.seen=dr;dirty=true;
+ if(!e.need.length){e.fa=true;add(dr?PTS.falseSeen:PTS.wasted);if(!dr)G.waste++;finish(e,'done');chat({from:by.name,text:`${e.no} 확인 결과, ${e.truth}입니다. 오인 신고로 종결합니다.`,scene:dr&&e.scene});say(dr?`오인 신고를 가려냈습니다. +${PTS.falseSeen}`:`헛걸음했습니다. ${PTS.wasted}`);beep(520)}
+ else{e.st='conf';if(dr)add(PTS.seen);chat({from:by.name,text:`${e.no} 확인했습니다. ${e.truth}.`,scene:dr&&e.scene});say(dr?`${e.no} 드론 확인 완료. 이제 기관을 보내세요. +${PTS.seen}`:`${e.no} 현장에서 확인했습니다.`);beep(760)}}
+function send(u,e){if(u.st!='idle'&&u.st!='back')return false;drive(u,[e.x,e.y]);u.st='go';u.ev=e.i;if(e.dec==null)e.dec=G.t;G.tut=false;dirty=true;beep(440,.08);chat({me:1,from:'나 · 통합상황실',text:`${u.name}, ${e.no} ${e.title} 현장으로 출동하세요.`});return true}
+function back(u){u.st='back';u.ev=null;u.job=null;u.wait=false;u.v=u.v0;u.path=plan(u,[u.bx,u.by]);dirty=true}
+function close(k){const c=S.closures[k];G.shut.push(k);$('shut').innerHTML+=`<g transform="translate(${c.x} ${c.y})"><rect x="-34" y="-20" width="68" height="40" rx="5" fill="#fff" stroke="#cf2e1c" stroke-width="4"/><path d="M-26 12L-10-12M-8 12L8-12M10 12L26-12" stroke="#cf2e1c" stroke-width="8"/><text text-anchor="middle" y="42">${c.name} 통행 불가</text></g>`;
+ for(const u of G.units)if(u.type!='drone'){if(u.st=='go'){const e=G.evs[u.ev],o=len(u,u.path);drive(u,[e.x,e.y]);if(len(u,u.path)>o+80)chat({from:u.name,text:`${c.name} 통제 확인, 우회해서 갑니다.`})}else if(u.st=='back')u.path=plan(u,[u.bx,u.by])}}
+function move(u,dt){if(u.wait)return false;let s=u.v*dt;while(s>0&&u.path.length){const p=u.path[0],d=D(u.x,u.y,p[0],p[1]);if(d>1)u.a=Math.atan2(p[1]-u.y,p[0]-u.x)*57.3;if(d<=s){u.x=p[0];u.y=p[1];u.path.shift();s-=d}else{u.x+=(p[0]-u.x)/d*s;u.y+=(p[1]-u.y)/d*s;s=0}}return!u.path.length}
+const R=78;function clear(u){if(u.hx!=null&&D(u.x,u.y,u.hx,u.hy)<26)return;u.hx=u.x;u.hy=u.y;let hit=0;for(const p of probe)if(!p[2]&&D(p[0],p[1],u.x,u.y)<R)p[2]=hit=1;if(hit)$('holes').insertAdjacentHTML('beforeend',`<circle cx="${u.x.toFixed()}" cy="${u.y.toFixed()}" r="${R}" fill="#000"/>`)}
+function sim(dt){
+ if(G.mode=='brief')return;
+ if(!G.tut)G.t+=dt;
+ for(const e of G.evs){if(e.st=='wait'){if(G.t>=e.t)spawn(e)}
+  else if(open(e)&&!G.tut&&!G.units.some(u=>u.ev==e.i&&u.st=='work'&&u.type!='drone')){e.left-=dt;if(e.left<=0){e.left=0;add(PTS.lost);finish(e,'lost');say(`${e.no} ${e.title}: 대응 시간을 넘겼습니다. ${PTS.lost}`);beep(200,.3)}}}
+ for(const u of G.units){
+  if(u.st=='charge'){if(G.t>=u.ready){u.st='idle';dirty=true;say('드론 2 충전이 끝났습니다. 이제 보낼 수 있습니다.')}continue}
+  const e=u.ev==null?null:G.evs[u.ev];
+  if(u.st=='go'){if(!open(e))back(u);else if(move(u,dt)){u.st='work';u.w=0;dirty=true;if(u.type!='drone'){reveal(e,false,u);if(!open(e))back(u);else if(!e.need.includes(u.type)){add(PTS.wrong);G.waste++;chat({from:u.name,text:`${e.no} 도착했는데 저희가 맡을 일이 아닙니다. 복귀합니다.`});say(`알맞은 기관이 아니었습니다. ${PTS.wrong}`);back(u)}}}}
+  else if(u.st=='work'){const o=u.w;u.w+=dt;if(u.type=='drone'){if(o<.7&&u.w>=.7)reveal(e,true,u);if(u.w>2.4)back(u)}
+   else if(u.w>2.5){const k=e.need.indexOf(u.type);if(k>=0){e.need.splice(k,1);G.by[u.type]=(G.by[u.type]||0)+1}if(open(e)&&!e.need.length){const p=PTS.solve+Math.round(PTS.speed*e.left/e.lim);add(p);finish(e,'done');chat({from:u.name,text:`${e.no} ${e.title} 조치 완료했습니다.`});say(`${e.no} 조치 완료. +${p}`);beep(990,.2)}else dirty=true;back(u)}}
+  else if(u.st=='back'&&move(u,dt)){u.st='idle';u.a=0;dirty=true}
+  if(u.type=='drone'&&u.st!='idle')clear(u)}
+ if(G.auto&&G.t>G.na){G.na=G.t+.8;const f=t=>G.units.find(u=>u.type==t&&(u.st=='idle'||u.st=='back'));G.tut=false;
+  for(const e of G.evs)if(e.st=='unk'){if(G.t-e.at>1){accept(e);break}}else if(open(e)){const want=(e.st=='est'?['drone']:e.need).find(t=>f(t)&&!G.units.some(u=>u.ev==e.i&&u.type==t));if(want){send(f(want),e);break}}}
+ if(G.t>=G.nf){G.nf+=.25;G.frames.push({t:G.t,sh:G.shut.length,u:G.units.map(u=>[u.x,u.y,u.a,u.st]),e:G.evs.map(e=>[e.st,e.x,e.y])})}
+ if(G.t>=G.len||G.evs.every(e=>e.st!='wait'&&!open(e)))G.mode=='play'?result():G.mode=='intro'&&(G.hold=(G.hold||0)+dt)>2&&reset('intro')}
+/* ===== 4. 화면 ===== */
+const fmt=s=>{s=Math.max(0,Math.ceil(s));return(s/60|0)+':'+String(s%60).padStart(2,'0')};
+const COL={drone:'#1559b8',police:'#2c49a6',gov:'#d9561a',army:'#4d6230',civil:'#a87c00'};
+const badge=t=>t=='drone'?'':`<circle r="13.5" fill="${MARK[t][1]}" stroke="#fff" stroke-width="2.5"/><text text-anchor="middle" y="6" style="stroke:none;font-size:16px;font-weight:700;fill:${MARK[t][2]}">${MARK[t][0]}</text>`;
+const icon=t=>t=='drone'?'<path d="M-11-11L11 11M11-11L-11 11" stroke="#17324f" stroke-width="4"/><g fill="#fff" stroke="#1559b8" stroke-width="3"><circle cx="-12" cy="-12" r="7.5"/><circle cx="12" cy="-12" r="7.5"/><circle cx="-12" cy="12" r="7.5"/><circle cx="12" cy="12" r="7.5"/></g><rect x="-7" y="-7" width="14" height="14" rx="4" fill="#1559b8"/>'
+ :`<rect x="-23" y="-8" width="50" height="24" rx="6" fill="#17201a" opacity=".25"/><rect x="-25" y="-12" width="50" height="24" rx="6" fill="${MARK[t][1]}" stroke="#fff" stroke-width="2.5"/><rect x="15" y="-8" width="6" height="16" rx="2" fill="#26323a"/>`;
+$('uns').innerHTML=S.units.map(u=>`<g id="u-${u.id}">${u.type=='drone'?'<circle class="see" r="78" fill="#1559b8" fill-opacity=".13" stroke="#1559b8" stroke-opacity=".5"/>':''}<g class="k"><g class="r">${icon(u.type)}</g>${badge(u.type)}<text text-anchor="middle" y="-24" class="nm">${u.name}</text></g></g>`).join('');
+$('trail').innerHTML=S.units.map(u=>`<path id="t-${u.id}" stroke="${COL[u.type]}" stroke-width="5" stroke-dasharray="11 8" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+$('evs').innerHTML=S.events.map((e,i)=>`<g class="ev" id="e-${i}" role="button" tabindex="0" aria-label="${e.title}"><circle class="zone" r="62" fill="#f0a018" fill-opacity=".2" stroke="#b87400" stroke-width="2.5" stroke-dasharray="8 6"/><g class="k"><circle class="pulse" r="26" fill="#cf2e1c"/><circle class="hit" r="38" fill="transparent"/><circle class="bgr" r="27" fill="#fff"/><circle class="ring" r="27" fill="none" stroke-width="6" stroke-dasharray="170 170" transform="rotate(-90)"/><path class="sh"/><text class="tx" text-anchor="middle" y="48"></text></g></g>`).join('');
+$('dock').innerHTML=S.units.map(u=>`<div id="k-${u.id}"><svg viewBox="-27 -27 54 54" aria-hidden="true">${icon(u.type)}${badge(u.type)}</svg><p><b>${u.name}</b><span></span></p></div>`).join('');
+const SH={unk:['M-7-6A7.5 7.5 0 1 1 3 1.5Q0 3 0 7M0 13V14','none'],est:['M0-15L15 12H-15Z','#f0a018'],conf:['M0-16L16 0L0 16L-16 0Z','#cf2e1c'],done:['M-11 0L-3 8L11-8','none'],lost:['M-9-9L9 9M9-9L-9 9','none']};
+const el={};const E=(i,c)=>el[i+c]||(el[i+c]=$(i).querySelector(c));
+function draw(units,evs,live){
+ const k=Math.min(2,Math.max(1,820/($('svg').clientWidth||1200)));
+ units.forEach((u,n)=>{const id='u-'+S.units[n].id;$(id).setAttribute('transform',`translate(${u.x.toFixed(1)} ${u.y.toFixed(1)})`);E(id,'.k').setAttribute('transform',`scale(${k})`);E(id,'.r').setAttribute('transform',u.type=='drone'?'':`rotate(${u.a.toFixed()})`);
+  const act=u.st!='idle'&&u.st!='charge';E(id,'.nm').style.display=act?'':'none';if(u.type=='drone')E(id,'.see').style.display=act?'':'none';$(id).style.opacity=u.st=='charge'?.45:1;
+  $('t-'+S.units[n].id).setAttribute('d',live&&u.path.length?`M${u.x.toFixed()} ${u.y.toFixed()}L${u.path.map(p=>p.map(v=>v|0)).join('L')}`:'');$('t-'+S.units[n].id).style.opacity=u.st=='back'?.25:.85});
+ evs.forEach((e,i)=>{const id='e-'+i,g=$(id);g.style.display=e.st=='wait'?'none':'';if(e.st=='wait')return;const o=open(e);
+  g.setAttribute('transform',`translate(${e.x} ${e.y})`);E(id,'.k').setAttribute('transform',`scale(${k*(o?1:.62)})`);
+  E(id,'.zone').style.display=e.st=='est'?'':'none';E(id,'.pulse').style.display=o&&(live&&(e.dec==null||e.st=='conf')&&!G.units.some(u=>u.ev==i))?'':'none';
+  const r=E(id,'.ring');r.style.display=o?'':'none';r.setAttribute('stroke',e.st=='unk'?'#9aa394':e.st=='est'?'#b87400':'#cf2e1c');if(live)r.setAttribute('stroke-dasharray',`${169.6*e.left/e.lim} 170`);else r.setAttribute('stroke-dasharray','170 0');
+  const s=E(id,'.sh');s.setAttribute('d',SH[e.st][0]);s.setAttribute('fill',SH[e.st][1]);s.setAttribute('stroke',e.st=='unk'?'#fff':o?'none':e.st=='done'?'#3f7042':'#566054');s.setAttribute('stroke-width',e.st=='unk'?4.5:6);s.setAttribute('stroke-linecap','round');E(id,'.bgr').setAttribute('fill',e.st=='unk'?'#4a5448':'#fff');g.setAttribute('aria-label',e.st=='unk'?'미상 상황':e.title);
+  E(id,'.tx').textContent=e.st=='unk'?'미상':o?e.title:'';g.setAttribute('tabindex',o?0:-1)})}
+const ST={idle:'대기 중',go:'이동 중',work:'현장 대응',back:'복귀 중',charge:'충전 중'};
+function panels(){
+ let n=0;for(const e of G.evs){const b=$('c-'+e.i);if(!b)continue;b.className='loc '+e.st;if(e.st=='unk')n++;
+  const on=G.units.filter(u=>u.ev==e.i).map(u=>u.name).join(', ');b.querySelector('b').textContent=e.st=='unk'?'위치 눌러 접수하기':e.no+' '+e.title;b.querySelector('em').textContent=e.fa?S.text.falseAlarm:open(e)&&on?on+' 투입':S.text[e.st]}
+ $('new').hidden=!n;$('new').textContent=`미접수 ${n}건 보기`;
+ for(const u of G.units){const d=$('k-'+u.id);d.className=u.st=='idle'?'':'off';d.querySelector('span').textContent=ST[u.st]+(u.ev!=null?' '+G.evs[u.ev].no:'')}
+ card()}
+function card(){const c=$('card'),e=sel==null?null:G.evs[sel];if(!e||G.mode!='play'){c.hidden=true;return}
+ const o=open(e),ty=['drone','civil','gov','army','police'];
+ c.className=e.st+' '+(e.x>640?'l':'r');c.hidden=false;
+ c.innerHTML=`<div class="hd"><div><span class="tag">${e.fa?S.text.falseAlarm:S.text[e.st]}</span><h2>${e.no} ${e.title}</h2></div><button class="x" data-x>닫기</button></div><p class="q">“${e.call}”</p>${e.st=='est'?'':`<p><b>${e.truth}</b></p>`}`+(o?`<div class="op">${ty.map(t=>{const us=G.units.filter(u=>u.type==t),on=us.find(u=>u.ev==e.i),av=us.filter(u=>u.st=='idle'||u.st=='back').map(u=>[len(u,plan(u,[e.x,e.y]))/u.v,u]).sort((a,b)=>a[0]-b[0])[0],sk=t=='drone'&&e.st=='conf';if(sk&&!on)return'';
+  const s=on?(on.st=='work'?'현장 도착':on.wait?'경로 탐색 중':'이동 중'):av?`${(av[0]*av[1].v0*MPP/1000).toFixed(1)}km · ${Math.max(1,Math.round(av[0]/PACE))}초`:us.every(u=>u.st=='charge')?'충전 중':'다른 상황 대응 중';
+  return`<button data-u="${av&&!on?av[1].id:''}" aria-disabled="${!av||!!on}"><span>${TYPE[t][0]}<br><small>${TYPE[t][1]}</small></span><small>${s}</small></button>`}).join('')}${hinted.has(e.i+e.st)?'':`<button class="hint" data-h>AI 권고 보기 <small>${PTS.hint}점</small></button>`}</div>${hinted.has(e.i+e.st)?`<p class="tip"><b>AI 권고:</b> ${e.st=='est'?'신고 내용만으로는 확실하지 않습니다. 드론으로 먼저 확인하세요.':`${e.need.map(n=>NAME[n]).join(', ')}이 필요합니다.`}</p>`:''}`:'')}
+/* 모의 드론 영상 */
+const cv=$('cv');let x=cv.getContext('2d');
+const rc=(a,b,w,h,c)=>{x.fillStyle=c;x.fillRect(a,b,w,h)},ci=(a,b,r,c)=>{x.fillStyle=c;x.beginPath();x.arc(a,b,r,0,7);x.fill()},h1=n=>{const v=Math.sin(n*127.1)*43758.5;return v-Math.floor(v)};
+const car=(a,b,r,c)=>{x.save();x.translate(a,b);x.rotate(r);rc(-29,-13,66,34,'#0004');rc(-33,-17,66,34,c);rc(8,-13,12,26,'#26323a');rc(-24,-13,9,26,'#26323a');x.restore()};
+const man=(a,b,c)=>{ci(a+5,b+6,8,'#0004');ci(a,b,9,c);ci(a,b,5,'#2b211b')};
+const smoke=(a,b,t,c,n=9)=>{for(let i=0;i<n;i++){const p=(t*.28+i/n)%1;x.globalAlpha=(1-p)*.55;ci(a+p*95+h1(i)*22,b-p*88+h1(i+9)*20,12+p*36,c)}x.globalAlpha=1};
+const flame=(a,b,t)=>{for(let i=0;i<7;i++)ci(a+h1(i)*46-23,b+h1(i+4)*30-15,8+4*Math.sin(t*9+i),i%2?'#ffb52e':'#f0541e')};
+const trees=(n,c)=>{for(let i=0;i<n;i++){const a=h1(i)*520-20,b=h1(i+50)*300-15,r=15+h1(i+90)*15;ci(a+7,b+8,r,'#0003');ci(a,b,r,c[i%c.length])}};
+const SC={
+ intr(t){rc(0,0,480,270,'#4e6b43');rc(0,118,480,34,'#a8997a');trees(70,['#5f8050','#547447','#6d8d5a']);rc(120,112,240,46,'#a8997a');const a=(t*9)%50;[0,38,74].forEach((d,i)=>{man(180+d+a,128+(i%2)*13,'#3a3d38');rc(170+d+a,122+(i%2)*13,8,12,'#23251f')});return[160+a,102,112,60,'사람 3']},
+ obj(t){rc(0,0,480,270,'#bcb8ad');for(let i=0;i<9;i++){rc(i*60,0,2,270,'#a8a499');rc(0,i*45,480,2,'#a8a499')}rc(150,20,180,70,'#6d7278');rc(166,34,148,42,'#33383c');rc(231,141,40,32,'#0004');rc(224,134,40,32,'#8a5a32');rc(241,134,6,32,'#c9a26e');man(60,220,'#345f9e');man(420,200,'#c4473a');return[212,120,66,60,'방치 물체 1']},
+ site(t){rc(0,0,480,270,'#b39c7c');for(let i=0;i<40;i++)ci(h1(i)*480,h1(i+7)*270,5+h1(i+3)*12,i%2?'#9c876a':'#c7b497');rc(280,40,150,120,'#8f8c86');x.save();x.translate(190,150);rc(-34,-26,70,54,'#e2a11b');rc(-24,-16,28,30,'#30383a');x.rotate(-.5+Math.sin(t*1.5)*.18);rc(20,-7,105,13,'#c98a10');x.restore();smoke(300,130,t,'#d9cdb8',8);man(100,90,'#f0d020');return[146,84,168,108,'굴착기 1, 작업자 1']},
+ resid(t){rc(0,0,480,270,'#93a878');rc(0,150,480,44,'#a3a199');rc(40,30,110,84,'#b5654a');rc(190,22,96,80,'#7d8a94');rc(330,34,110,78,'#c2a878');trees(7,['#5f8050']);for(let i=0;i<32;i++)man(140+h1(i)*200+Math.sin(t+i)*2,138+h1(i+40)*66,['#c4473a','#345f9e','#e8e0cd','#3f7042','#444'][i%5]);return[126,122,230,98,'사람 32']}};
+function feed(t){const r=G.rv?null:G.units.filter(u=>u.type=='drone'&&(u.st=='go'||u.st=='work')).sort((a,b)=>(b.st=='work')-(a.st=='work'))[0];
+ $('fst').textContent=r?`${r.name} · ${r.st=='work'?'현장 촬영':'이동 중'}`:'대기';x.setTransform(1,0,0,1,0,0);
+ if(!r){rc(0,0,480,270,'#1c241b');x.fillStyle='#cfd6ca';x.font='22px "IBM Plex Sans KR",sans-serif';x.textAlign='center';x.fillText('드론을 보내면 영상이 나옵니다',240,142);return}
+ if(r.st=='go'){const o=t*150;rc(0,0,480,270,'#94a184');for(let i=-1;i<5;i++){const y=(i*110+o%110);const s=Math.floor(o/110)-i;rc(20+h1(s)*40,y,110,70,'#d8d5ca');rc(320+h1(s+3)*50,y+12,100,62,'#c8cbc6');ci(180,y+20,16,'#6d8d5a')}rc(205,0,70,270,'#6b6e6d');for(let i=-1;i<8;i++)rc(238,i*44+(o%44),4,24,'#eee')}
+ else{const e=G.evs[r.ev];x.save();x.translate(240+Math.sin(t*.7)*5,135+Math.cos(t*.9)*4);x.scale(1.06,1.06);x.translate(-240,-135);const b=SC[e.scene](t);if(r.w>.7)box(b);x.restore()}}
+function box(b){{x.strokeStyle='#ffd23f';x.lineWidth=4;x.strokeRect(b[0],b[1],b[2],b[3]);x.font='600 19px "IBM Plex Sans KR",sans-serif';x.textAlign='left';rc(b[0]-2,b[1]-29,x.measureText(b[4]).width+16,28,'#ffd23f');x.fillStyle='#1c1503';x.fillText(b[4],b[0]+6,b[1]-9)}}
+/* 결과와 재생 */
+function result(){G.mode='result';G.rv={i:0};$('sco').textContent=G.score.toLocaleString();$('cov').textContent=cover()+'%';sel=null;$('card').hidden=true;$('toast').hidden=true;
+ const v=G.evs.filter(e=>e.st!='wait'),ok=v.filter(e=>e.st=='done').length,ds=v.filter(e=>e.dec!=null),av=ds.length?(ds.reduce((s,e)=>s+e.dec-e.at,0)/ds.length/PACE).toFixed(1):'-';
+ let b=[];const day=new Date().toDateString();try{const s=JSON.parse(localStorage.getItem('room-'+G.md)||'{}');if(s.day==day)b=s.b||[]}catch(e){}
+ const no=b.reduce((m,r)=>Math.max(m,r.n),0)+1;b.push({n:no,s:G.score});b.sort((p,q)=>q.s-p.s);const rank=b.findIndex(r=>r.n==no)+1;try{localStorage.setItem('room-'+G.md,JSON.stringify({day,b:b.slice(0,300)}))}catch(e){}
+ const L=Math.max(G.t,1);$('app').className='isres';$('res').hidden=false;$('res').scrollTop=0;
+ $('res').innerHTML=`<h2>${v.length}건 중 ${ok}건 조치 완료</h2><div class="big">${G.score.toLocaleString()}점</div><p>${S.modes[G.md].label} · 오늘 이 화면에서 ${b.length}명 중 ${rank}위</p>
+ <dl><div><dt>평균 결심 시간</dt><dd>${av}초</dd></div><div><dt>헛걸음</dt><dd>${G.waste}번</dd></div><div><dt>관측률</dt><dd>${cover()}%</dd></div></dl><button id="again">다시 도전</button>
+ <h3>내가 결심한 순간</h3>${v.map(e=>{const end=e.end??G.t,dc=e.dec??end,p=q=>(q/L*100).toFixed(1)+'%';return`<div class="tl"><span>${e.title}</span><div><i style="left:${p(e.at)};width:${p(dc-e.at)}"></i><i style="left:${p(dc)};width:${p(end-dc)}"></i></div><span>${e.fa?'오인 신고':open(e)?'진행 중':S.text[e.st]}</span></div>`}).join('')}
+ <p class="key"><i style="background:var(--amb)"></i>신고부터 결심까지 &nbsp; <i style="background:var(--blue)"></i>결심부터 종료까지</p>
+ <h3>기관별 조치</h3><p>${Object.keys(MARK).map(k=>`${MARK[k][0]} ${G.by[k]||0}건`).join(' &nbsp; ')}</p>
+ <h3>방금 사용한 기능</h3><ul><li>KORD_Web 통합상황도와 채팅: 위치 공유, 상황 접수, 출동 지시</li><li>KORD_Link 드론 영상: 현장 확인과 객체 표시</li><li>내비게이션: 통제 구간을 피한 출동 경로</li><li>상황 기록·재생: 지도에서 재생 중</li></ul>${NAV.provider=='ors'?'<p class="key">경로 © openrouteservice.org by HeiGIT, 지도 데이터 © OpenStreetMap contributors</p>':''}
+ <h3>오늘의 순위</h3><ol>${b.slice(0,5).map(r=>`<li class="${r.n==no?'me':''}">체험 ${r.n}번 ${r.s.toLocaleString()}점</li>`).join('')}</ol>`;
+ $('again').onclick=()=>reset('play')}
+const cover=()=>Math.round(probe.reduce((s,p)=>s+p[2],0)/probe.length*100);
+function tick(dt){
+ if(G.mode=='brief'){if((idle+=dt)>90)reset('intro');return}
+ if(G.mode=='result'){G.rv.i+=dt*22;const f=G.frames[Math.floor(G.rv.i)%G.frames.length];draw(G.units.map((u,i)=>({type:u.type,x:f.u[i][0],y:f.u[i][1],a:f.u[i][2],st:f.u[i][3],path:[]})),f.e.map((e,i)=>({st:e[0],x:e[1],y:e[2],title:G.evs[i].title})),false);$('clk').textContent=fmt((G.len-f.t)/PACE);$('shut').style.opacity=f.sh?1:0;if((idle+=dt)>45)reset('intro');return}
+ if(G.mode=='play'&&(idle+=dt)>45){reset('intro');return}
+ sim(dt*PACE);if(G.mode=='result')return;
+ if(dirty){dirty=false;panels()}
+ $('clk').textContent=fmt((G.len-G.t)/PACE);$('clk').className=(G.len-G.t)/PACE<=10?'hot':'';$('cov').textContent=cover()+'%';$('sco').textContent=G.score.toLocaleString();
+ draw(G.units,G.evs,true);feed(performance.now()/1000);
+ if(G.tut&&G.mode=='play'){$('toast').hidden=false;$('toast').textContent=sel==null?'상황 공유방에 온 위치를 눌러 접수하세요. 아직 시간은 멈춰 있습니다.':S.events[0].guide}
+ else if($('toast').textContent.includes('시간')&&$('toast').textContent.includes('알맞은'))$('toast').hidden=true}
+/* 입력 */
+const pick=i=>{if(G.mode!='play'||!open(G.evs[i]))return;
+ if(G.evs[i].st=='unk'){show(i);if(!G.tut)say('아직 미상입니다. 채팅에서 공유된 위치를 눌러 접수하세요.',2600);return}sel=i;dirty=true};
+const show=i=>{const b=$('c-'+i),q=$('q');if(!b)return;q.scrollTop+=b.parentNode.getBoundingClientRect().top-q.getBoundingClientRect().top-10;b.classList.add('flash');setTimeout(()=>b.classList.remove('flash'),1200)};
+$('new').onclick=()=>{const e=G.evs.find(e=>e.st=='unk');if(e)show(e.i)};
+$('evs').onclick=e=>{const g=e.target.closest('.ev');if(g)pick(+g.id.slice(2))};
+$('evs').onkeydown=e=>{const g=e.target.closest('.ev');if(g&&(e.key=='Enter'||e.key==' ')){e.preventDefault();pick(+g.id.slice(2))}};
+$('q').onclick=e=>{const b=e.target.closest('[data-e]');if(b&&G.mode=='play'){accept(G.evs[+b.dataset.e]);pick(+b.dataset.e)}};
+$('card').onclick=e=>{const b=e.target.closest('button');if(!b)return;if('x'in b.dataset)sel=null;else if('h'in b.dataset){const v=G.evs[sel];hinted.add(v.i+v.st);add(PTS.hint)}else if(b.dataset.u){if(send(G.units.find(u=>u.id==b.dataset.u),G.evs[sel])){const v=G.evs[sel];if(!v.need.some(n=>v.st=='conf'&&!G.units.some(u=>u.ev==v.i&&u.type==n)))sel=null}}dirty=true};
+$('go').onclick=()=>reset('brief');$('quick').onclick=()=>reset('play','basic');$('home').onclick=()=>reset('intro');
+$('snd').onclick=()=>{sound=!sound;$('snd').textContent=sound?'소리 끄기':'소리 켜기';$('snd').setAttribute('aria-pressed',sound);beep(700)};
+$('full').onclick=()=>{try{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();p?.catch?.(()=>{})}catch(e){}};
+addEventListener('pointerdown',()=>idle=0,true);addEventListener('keydown',()=>idle=0,true);
+/* 설명 페이지 */
+{const mk=st=>{const f={unk:'#4a5448'}[st]||'#fff',c={unk:'#9aa394',est:'#b87400',conf:'#cf2e1c',done:'#3f7042'}[st];return`<svg viewBox="-32 -32 64 64" aria-hidden="true"><circle r="27" fill="${f}" stroke="${c}" stroke-width="5"/><path d="${SH[st][0]}" fill="${SH[st][1]}" stroke="${st=='unk'?'#fff':st=='done'?c:'none'}" stroke-width="5" stroke-linecap="round"/></svg>`};
+const ic=t=>`<svg viewBox="-30 -22 60 44" aria-hidden="true">${t=='drone'?'<rect x="-29" y="-21.5" width="58" height="43" rx="8" fill="#fff"/>':''}${icon(t)}${badge(t)}</svg>`,car=t=>icon(t)+badge(t);
+const st=[['위치를 눌러 접수','지도의 미상 표시는 채팅에서 공유된 위치를 눌러야 내용이 열립니다.','<svg viewBox="0 0 150 58"><rect x="1" y="6" width="92" height="46" rx="10" fill="#fff" stroke="#aab3a4" stroke-width="2"/><rect x="11" y="34" width="72" height="12" rx="4" fill="#1559b8"/><path d="M12 17H76M12 25H56" stroke="#566054" stroke-width="4"/><g transform="translate(124 29) scale(.8)"><circle r="27" fill="#4a5448"/><path d="'+SH.unk[0]+'" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/></g></svg>'],
+ ['드론으로 확인','추정 상황은 드론 영상으로 먼저 봅니다. 2분 전체에는 오인 신고도 섞여 있습니다.',`<svg viewBox="-34 -29 150 58"><circle r="28" fill="#1559b8" opacity=".15"/>${icon('drone')}<path d="M34 0H62" stroke="#1559b8" stroke-width="4" stroke-dasharray="7 6"/><g transform="translate(90 0) scale(.85)"><circle r="27" fill="#fff" stroke="#b87400" stroke-width="5"/><path d="${SH.est[0]}" fill="#f0a018"/></g></svg>`],
+ ['알맞은 기관 출동','상황에 맞는 기관을 고릅니다. 두 기관이 필요한 상황도 있습니다.',`<svg viewBox="-30 -29 150 58">${car('gov')}<g transform="translate(58 0)">${car('police')}</g></svg>`],
+ ['시간 안에 조치','표시 둘레의 선이 다 줄기 전에 도착해야 합니다. 빠를수록 점수가 높습니다.',`<svg viewBox="-32 -29 150 58"><circle r="25" fill="#fff" stroke="#e4d2ce" stroke-width="6"/><circle r="25" fill="none" stroke="#cf2e1c" stroke-width="6" stroke-dasharray="100 170" transform="rotate(-90)"/><path d="${SH.conf[0]}" fill="#cf2e1c"/><g transform="translate(74 0)"><circle r="25" fill="#fff"/><path d="${SH.done[0]}" fill="none" stroke="#3f7042" stroke-width="7"/></g></svg>`]];
+const el=[['drone','드론 2대','도로와 상관없이 가장 빠르게 이동해 현장을 촬영하고 관측 사각을 걷어냅니다.','내용이 불확실한 신고','#1559b8'],['civil','민 · 민방위대','주민을 대피소로 안내하고 구호 활동을 돕습니다.','주민 고립, 대피소 혼잡','#7a5b00'],['gov','관 · 소방·구급','불을 끄고 구조하며 환자를 옮깁니다.','화재, 부상자 발생','#a83c0c'],['army','군 · 대응반','신원을 알 수 없는 인원을 수색하고 주변을 경계합니다.','미상 인원 발견','#4d6230'],['police','경 · 경찰','출입과 교통을 통제하고 현장 주변을 막습니다.','의심 물체, 도로·교량 통제','#2c49a6']];
+$('brief').innerHTML=`<h2>통합상황실 임무 안내</h2><p>충무사태가 선포된 가상의 도시입니다. 여러 곳에서 들어오는 상황을 접수하고, 드론과 민·관·군·경을 보내 제한 시간 안에 조치하세요.</p>
+<ol class="steps">${st.map((a,i)=>`<li>${a[2]}<b>${i+1}. ${a[0]}</b>${a[1]}</li>`).join('')}</ol>
+<h3>가용요소</h3><div class="els">${el.map(a=>`<div style="background:${a[4]}">${ic(a[0])}<b>${a[1]}</b><p>${a[2]}</p><p>이럴 때: ${a[3]}</p></div>`).join('')}</div>
+<div class="two"><div><h3>지도 기호</h3><div class="sym"><span>${mk('unk')}미상, 접수 전</span><span>${mk('est')}추정, 확인 필요</span><span>${mk('conf')}확인, 출동 필요</span><span>${mk('done')}조치 완료</span><span><svg viewBox="0 0 36 36"><rect width="36" height="36" rx="5" fill="#a9c199"/><path d="M-4 16L16-4M-4 28L28-4M4 36L36 4M16 36L36 16M28 36L36 28" stroke="#2f3a2b" stroke-width="4" opacity=".6"/></svg>관측 사각</span></div></div>
+<div><h3>점수</h3><div class="pts"><span>조치 완료<b>+${PTS.solve}~${PTS.solve+PTS.speed}</b></span><span>드론으로 확인<b>+${PTS.seen}</b></span><span>오인 신고 가려내기<b>+${PTS.falseSeen}</b></span><span>맞지 않는 기관<b>${PTS.wrong}</b></span><span>시간 초과<b>${PTS.lost}</b></span><span>AI 권고 보기<b>${PTS.hint}</b></span></div></div></div>
+<footer><button data-m="basic">1분 기본 시작 · 상황 ${S.events.filter(e=>e.basic).length}건</button><button data-m="full">2분 전체 시작 · 상황 ${S.events.length}건</button></footer>`;
+$('brief').onclick=e=>{const b=e.target.closest('[data-m]');if(b)reset('play',b.dataset.m)}}
+reset('intro');
+window.__g={NAV,accept,send,get G(){return G},sim,reset,tick,auto(){G.auto=true}};
+let last=performance.now();(function loop(n){const d=Math.min(.1,Math.max(0,(n-last)/1000));last=n;tick(d);requestAnimationFrame(loop)})(last);
+}
+</script></body></html>
